@@ -235,8 +235,12 @@ public sealed class GlobalHotkey : IDisposable
                                  bool shift, bool win, out int prog)
     {
         prog = _seqProgress.TryGetValue(binding, out var p) ? p : 0;
+        // Small window on purpose: the first key of a sequence is swallowed
+        // (when Suppress is on), so a long window makes it feel unusable —
+        // e.g. "Y" in Y→H only reaches apps on a second press. 300ms is
+        // enough to tap a two-key sequence deliberately.
         if (prog > 0 && _seqLast.TryGetValue(binding, out var lt) &&
-            DateTime.UtcNow - lt > TimeSpan.FromSeconds(1))
+            DateTime.UtcNow - lt > TimeSpan.FromMilliseconds(300))
             prog = 0;
 
         var seq = binding.VkSequence is { Count: > 0 } ? binding.VkSequence
@@ -360,6 +364,14 @@ public partial class MainWindow : Window
         _studyTimer.Tick += async (_, _) => await RunStudyScanAsync();
         _studyDesktopTimer.Tick += (_, _) => EnforceStudyDesktop();
         DataContext = this;
+        // Switching away (hotkey or OS chord) deactivates this window while a
+        // capture may be running; commit it here so CaptureActive can't stay
+        // stuck on after returning to Desktop 1.
+        Deactivated += (_, _) =>
+        {
+            if (_capturingVm != null && _capturingBox != null)
+                FinishCapture(_capturingBox, _capturingVm);
+        };
         Closed += (_, _) =>
         {
             SaveSettings();
@@ -406,7 +418,14 @@ public partial class MainWindow : Window
     }
 
     private void SetStatus(string msg) => StatusText.Text = msg;
-    private void OnDesktopChanged(int d) => DesktopText.Text = "Desktop: " + d + " / " + _hotkey.MaxDesktops;
+    private void OnDesktopChanged(int d)
+    {
+        DesktopText.Text = "Desktop: " + d + " / " + _hotkey.MaxDesktops;
+        // A focused TextBox (e.g. a binding KeyBox) keeps logical focus across
+        // desktop switches and used to restart key capture on return, pausing
+        // the hook. Drop textbox focus on every switch.
+        if (Keyboard.FocusedElement is TextBox) Keyboard.ClearFocus();
+    }
 
     private void ToggleStudyMode()
     {
@@ -874,6 +893,18 @@ public partial class MainWindow : Window
     }
 
     private void RowKeyBox_GotFocus(object sender, RoutedEventArgs e)
+    {
+        // Do NOT start capture on focus alone: this box keeps logical focus
+        // while the window is on another virtual desktop, so GotFocus fires
+        // again on return to Desktop 1 — that left CaptureActive stuck on
+        // and made switching impossible. Capture starts only on an actual
+        // mouse click (PreviewMouseDown) or keypress (PreviewKeyDown).
+        if (sender is not TextBox tb || tb.Tag is not BindingViewModel vm) return;
+        if (_capturingVm != vm && (string.IsNullOrWhiteSpace(tb.Text) || tb.Text.Contains("…")))
+            tb.Text = vm.KeyDisplay;
+    }
+
+    private void RowKeyBox_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not TextBox tb || tb.Tag is not BindingViewModel vm) return;
         if (_capturingVm != vm) InitCapture(tb, vm);

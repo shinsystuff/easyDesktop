@@ -195,7 +195,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="Key:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Grid.Column="1" x:Name="KeyBox" Text="{Binding KeyDisplay}" IsReadOnly="True" Width="120"
-                             PreviewKeyDown="RowKeyBox_PreviewKeyDown" GotFocus="RowKeyBox_GotFocus" LostFocus="RowKeyBox_LostFocus"
+                             PreviewKeyDown="RowKeyBox_PreviewKeyDown" PreviewMouseLeftButtonDown="RowKeyBox_PreviewMouseDown" GotFocus="RowKeyBox_GotFocus" LostFocus="RowKeyBox_LostFocus"
                              Tag="{Binding}"/>
                     <TextBlock Grid.Column="2" Text="cycles to next desktop" VerticalAlignment="Center" Margin="6,0,4,0" Foreground="#7E8593" FontSize="11"/>
                     <CheckBox Grid.Column="3" Content="Block key" IsChecked="{Binding Suppress, Mode=TwoWay}" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="Prevents the bound key from reaching other apps"/>
