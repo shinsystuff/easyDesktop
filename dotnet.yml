@@ -1,0 +1,41 @@
+name: .NET Build and Publish
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0'
+    
+    - name: Restore dependencies
+      run: dotnet restore
+    
+    - name: Build
+      run: dotnet build -c Release
+    
+    - name: Publish .exe
+      run: dotnet publish -c Release -r win-x86 --self-contained false -p:PublishSingleFile=true
+      working-directory: easyDesktop
+    
+    - name: Create Installer
+      run: |
+        cd "C:\Program Files\Inno Setup 7"
+        .\ISCC.exe easyDesktop_install.iss
+    
+    - name: Publish GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        files: |
+          easyDesktop.exe
+          easy_setup.exe
