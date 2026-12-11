@@ -735,7 +735,7 @@ public partial class MainWindow : Window
         _studyScanRunning = true;
         try
         {
-            string watched = BlockedApps.KeywordsText;
+            string watched = BlockedApps.KeywordsText + ", " + BlockedApps.WebsiteKeywordsText;
             bool autoClose = AutoCloseStudyBox.IsChecked == true;
             var detected = await Task.Run(() => GetDetectedAppsDetailed(watched));
 
@@ -767,67 +767,31 @@ public partial class MainWindow : Window
 
             if (autoClose)
             {
-                var pids = detected.Where(d => d.AutoCloseEligible)
-                                   .Select(d => d.Pid).Distinct()
-                                   .Where(pid => pid != Environment.ProcessId).ToList();
-                if (pids.Count > 0)
+                // Browser *website* matches: close ONLY the matching tab, never
+                // the browser process (the user may have study tabs open too).
+                var siteHits = detected.Where(d => !d.ProcessMatch && IsBrowserProcess(d.ProcessName.ToLowerInvariant()))
+                                       .Select(d => d.Pid).Distinct()
+                                       .Where(pid => pid != Environment.ProcessId).ToList();
+                if (siteHits.Count > 0)
                 {
                     await Task.Run(() =>
                     {
-                        foreach (int pid in pids)
+                        foreach (int pid in siteHits)
                         {
-                            try
-                            {
-                                using var p = Process.GetProcessById(pid);
-                                if (p.HasExited) continue;
-                                string pname = p.ProcessName.ToLowerInvariant();
-                                // For browser processes, try to close only the matching tab first
-                                if (IsBrowserProcess(pname))
-                                {
-                                    // Find the matching window and try to close its tab
-                                    NativeMethods.EnumWindows((hWnd, _) =>
-                                    {
-                                        try
-                                        {
-                                            if (!NativeMethods.IsWindowVisible(hWnd)) return true;
-                                            var sb = new System.Text.StringBuilder(512);
-                                            NativeMethods.GetWindowText(hWnd, sb, 512);
-                                            var title = sb.ToString();
-                                            // If the window title contains the blocked keyword, try closing its tab
-                                            if (!string.IsNullOrWhiteSpace(title))
-                                            {
-                                                // Check if this window's process matches
-                                                uint wpid;
-                                                NativeMethods.GetWindowThreadProcessId(hWnd, out wpid);
-                                                if (wpid == pid)
-                                                {
-                                                    // Try to close just this tab
-                                                    CloseBrowserTab(hWnd, pname);
-                                                }
-                                            }
-                                        }
-                                        catch { }
-                                        return true;
-                                    }, IntPtr.Zero);
-                                }
-                                else
-                                {
-                                    // Non-browser process - close the entire process as before
-                                    if (p.CloseMainWindow())
-                                    {
-                                        try { p.WaitForExit(1500); } catch { }
-                                    }
-                                    if (!p.HasExited) p.Kill();
-                                }
-                            }
-                            catch (ArgumentException) { }
+                            try { CloseMatchingBrowserTabs(pid, BlockedApps.WebsiteKeywords); }
                             catch (Exception ex)
                             {
-                                try { System.IO.File.AppendAllText("C:\\tmp\\vds.log", $"STUDY CLOSE pid={pid}: {ex.Message}\n"); } catch { }
+                                try { System.IO.File.AppendAllText("C:\\tmp\\vds.log", $"STUDY TAB CLOSE pid={pid}: {ex.Message}\n"); } catch { }
                             }
                         }
                     });
                 }
+
+                // Everything else (real apps, incl. blocked processes): close the process as before.
+                var pids = detected.Where(d => d.AutoCloseEligible && !IsBrowserProcess(d.ProcessName.ToLowerInvariant()))
+                                   .Select(d => d.Pid).Distinct()
+                                   .Where(pid => pid != Environment.ProcessId).ToList();
+                if (pids.Count > 0) await Task.Run(() => CloseProcesses(pids));
             }
 
             bool detectionsAllThrottled(List<DetectedApp> list, DateTime at) =>
@@ -1015,78 +979,149 @@ public partial class MainWindow : Window
         || nameLower.StartsWith("chrome") || nameLower.StartsWith("msedge")
         || nameLower.StartsWith("firefox") || nameLower.StartsWith("brave");
 
-    // Attempt to close a specific tab within a browser process using Ctrl+W.
-    // Returns true if the tab was closed (window may remain open), false if unable to close tab.
-    private static bool CloseBrowserTab(IntPtr hwnd, string processName)
+    // Close ONLY the tabs whose title matches a blocked website keyword.
+    // The browser process itself is NEVER closed (other tabs may be study material).
+    // Strategy: for every top-level window of the browser PID, walk its UI
+    // Automation tab strip; for each tab whose title matches, select it
+    // (bring that exact tab to the front), then send Ctrl+W. If UIA cannot
+    // find the tab (e.g. the window is on another desktop), fall back to the
+    // window title: if the *active* tab title matches, that window is already
+    // showing the blocked site, so Ctrl+W there is safe. If neither matches,
+    // do nothing this tick -- the 2s scan will retry. Never Kill() a browser.
+    private static void CloseMatchingBrowserTabs(int pid, string[] websiteKeywords)
+    {
+        var kws = websiteKeywords.Select(k => k.ToLowerInvariant()).Where(k => k.Length > 0).ToArray();
+        if (kws.Length == 0) return;
+
+        bool TitleMatches(string title) =>
+            !string.IsNullOrWhiteSpace(title) && kws.Any(kw => title.ToLowerInvariant().Contains(kw));
+
+        NativeMethods.EnumWindows((hWnd, _) =>
+        {
+            try
+            {
+                if (!NativeMethods.IsWindowVisible(hWnd)) return true;
+                NativeMethods.GetWindowThreadProcessId(hWnd, out uint wpid);
+                if ((int)wpid != pid) return true;
+
+                // 1) UIA: enumerate the tab strip of this window.
+                bool closedViaUia = false;
+                try
+                {
+                    var root = System.Windows.Automation.AutomationElement.FromHandle(hWnd);
+                    var tabItems = root.FindAll(System.Windows.Automation.TreeScope.Descendants,
+                        new System.Windows.Automation.PropertyCondition(
+                            System.Windows.Automation.AutomationElement.ControlTypeProperty,
+                            System.Windows.Automation.ControlType.TabItem));
+                    foreach (System.Windows.Automation.AutomationElement tab in tabItems)
+                    {
+                        string name = tab.Current.Name ?? "";
+                        if (!TitleMatches(name)) continue;
+                        // Select this exact tab, give the browser a beat to retitle, then Ctrl+W.
+                        try { tab.SetFocus(); } catch { }
+                        if (NativeMethods.IsIconic(hWnd)) NativeMethods.ShowWindow(hWnd, 9 /*SW_RESTORE*/);
+                        NativeMethods.SetForegroundWindow(hWnd);
+                        Thread.Sleep(120);
+                        closedViaUia |= SendCloseTabKeys();
+                        Thread.Sleep(120);
+                    }
+                }
+                catch { /* UIA unavailable for this browser/window -- fall through */ }
+
+                // 2) Fallback: window title shows the ACTIVE tab. Only close if it matches.
+                if (!closedViaUia)
+                {
+                    var sb = new System.Text.StringBuilder(512);
+                    NativeMethods.GetWindowText(hWnd, sb, 512);
+                    if (TitleMatches(sb.ToString()))
+                    {
+                        if (NativeMethods.IsIconic(hWnd)) NativeMethods.ShowWindow(hWnd, 9 /*SW_RESTORE*/);
+                        NativeMethods.SetForegroundWindow(hWnd);
+                        Thread.Sleep(120);
+                        SendCloseTabKeys();
+                    }
+                }
+            }
+            catch { }
+            return true;
+        }, IntPtr.Zero);
+    }
+
+    // Ctrl+W -- closes the active tab in Chrome/Edge/Firefox/Brave/Opera etc.
+    private static bool SendCloseTabKeys()
     {
         try
         {
-            // Send Ctrl+W to close the current tab
-            // Works for most browsers: Chrome, Edge, Firefox, etc.
             var inputs = new System.Collections.Generic.List<NativeMethods.INPUT>();
 
-            // Ctrl down
             inputs.Add(new NativeMethods.INPUT
             {
                 type = NativeMethods.INPUT_KEYBOARD,
                 u = new NativeMethods.INPUT_UNION
                 {
-                    ki = new NativeMethods.KEYBDINPUT
-                    {
-                        wVk = NativeMethods.VK_LCONTROL,
-                        dwFlags = 0 // key down
-                    }
+                    ki = new NativeMethods.KEYBDINPUT { wVk = NativeMethods.VK_LCONTROL, dwFlags = 0 }
                 }
             });
-
-            // W down
             inputs.Add(new NativeMethods.INPUT
             {
                 type = NativeMethods.INPUT_KEYBOARD,
                 u = new NativeMethods.INPUT_UNION
                 {
-                    ki = new NativeMethods.KEYBDINPUT
-                    {
-                        wVk = (byte)'W',
-                        dwFlags = 0 // key down
-                    }
+                    ki = new NativeMethods.KEYBDINPUT { wVk = (byte)'W', dwFlags = 0 }
                 }
             });
-
-            // W up
             inputs.Add(new NativeMethods.INPUT
             {
                 type = NativeMethods.INPUT_KEYBOARD,
                 u = new NativeMethods.INPUT_UNION
                 {
-                    ki = new NativeMethods.KEYBDINPUT
-                    {
-                        wVk = (byte)'W',
-                        dwFlags = NativeMethods.KEYEVENTF_KEYUP
-                    }
+                    ki = new NativeMethods.KEYBDINPUT { wVk = (byte)'W', dwFlags = NativeMethods.KEYEVENTF_KEYUP }
                 }
             });
-
-            // Ctrl up
             inputs.Add(new NativeMethods.INPUT
             {
                 type = NativeMethods.INPUT_KEYBOARD,
                 u = new NativeMethods.INPUT_UNION
                 {
-                    ki = new NativeMethods.KEYBDINPUT
-                    {
-                        wVk = NativeMethods.VK_LCONTROL,
-                        dwFlags = NativeMethods.KEYEVENTF_KEYUP
-                    }
+                    ki = new NativeMethods.KEYBDINPUT { wVk = NativeMethods.VK_LCONTROL, dwFlags = NativeMethods.KEYEVENTF_KEYUP }
                 }
             });
 
-            NativeMethods.SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<NativeMethods.INPUT>());
-            return true;
+            return NativeMethods.SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<NativeMethods.INPUT>()) > 0;
         }
         catch
         {
             return false;
+        }
+    }
+
+    // Non-browser processes only. Browsers must never reach this (see CloseMatchingBrowserTabs).
+    private static void CloseProcesses(List<int> pids)
+    {
+        foreach (int pid in pids)
+        {
+            try
+            {
+                using var p = Process.GetProcessById(pid);
+                if (p.HasExited) continue;
+                if (IsBrowserProcess(p.ProcessName.ToLowerInvariant())) continue; // hard guard: never kill a browser
+                bool asked = false;
+                try { asked = p.CloseMainWindow(); } catch { }
+                if (asked)
+                {
+                    try { p.WaitForExit(1500); } catch { }
+                }
+                if (!p.HasExited)
+                {
+                    p.Kill();
+                    try { p.WaitForExit(1500); } catch { }
+                }
+            }
+            catch (ArgumentException) { }
+            catch (Exception ex)
+            {
+                try { System.IO.File.AppendAllText("C:\\tmp\\vds.log", $"STUDY CLOSE pid={pid}: {ex.Message}\n"); } catch { }
+            }
         }
     }
 

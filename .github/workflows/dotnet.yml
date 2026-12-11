@@ -6,36 +6,46 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
-    
+
     steps:
-    - uses: actions/checkout@v4
-    
+    - uses: actions/checkout@v5
+
     - name: Set up .NET
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v5
       with:
         dotnet-version: '10.0'
-    
+
     - name: Restore dependencies
-      run: dotnet restore
-    
+      run: dotnet restore VirtualDesktopSwitcher.csproj -r win-x86
+
     - name: Build
-      run: dotnet build -c Release
-    
+      run: dotnet build VirtualDesktopSwitcher.csproj -c Release -r win-x86 --no-restore
+
+    # NOTE: no working-directory override. The repo root IS the project
+    # directory in the runner (D:\a\easyDesktop\easyDesktop), so any
+    # "easyDesktop" subfolder makes pwsh fail with "directory name is invalid".
     - name: Publish .exe
-      run: dotnet publish -c Release -r win-x86 --self-contained false -p:PublishSingleFile=true
-      working-directory: easyDesktop
-    
+      run: dotnet publish VirtualDesktopSwitcher.csproj -c Release -r win-x86 --self-contained false -p:PublishSingleFile=true --no-restore -o publish
+
+    # windows-latest has no Inno Setup by default -- install it first.
+    - name: Install Inno Setup
+      run: choco install innosetup -y --no-progress
+
     - name: Create Inno Setup Installer
-      run: |
-        cd "C:\Program Files\Inno Setup 7"
-        .\ISCC.exe easyDesktop_install.iss
-    
+      run: & "$env:ProgramFiles\Inno Setup 7\ISCC.exe" easyDesktop_install.iss
+
     - name: Publish Release
+      if: github.event_name == 'push'
       uses: softprops/action-gh-release@v2
       with:
+        tag_name: v${{ github.run_number }}
+        name: Release ${{ github.run_number }}
         files: |
-          easyDesktop.exe
-          easy_setup.exe
+          publish/easyDesktop.exe
+          Output/easyDesktop_Install.exe

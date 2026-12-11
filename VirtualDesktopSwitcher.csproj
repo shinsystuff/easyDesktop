@@ -13,4 +13,8 @@
     <SelfContained>false</SelfContained>
     <ApplicationIcon>assets\easyDesktop.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- UI Automation: reads browser tab titles so only the matching tab gets closed -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+  </ItemGroup>
 </Project>

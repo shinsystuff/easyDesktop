@@ -7,9 +7,19 @@ public static class BlockedApps
 {
     public static readonly string[] Keywords =
     [
-        "teams", "watchdocumentaries", "steam", "epic", "battlenet", "origin", "uplay", "riot",
-        "minecraft", "roblox", "fortnite", "gta", "valorant", "apex", "warzone", "cod", "league", "pinkbike", "msn"
+        "teams", "steam", "epic", "battlenet", "origin", "uplay", "riot",
+        "minecraft", "roblox", "fortnite", "gta", "valorant", "apex", "warzone", "cod", "league", "pinkbike"
     ];
 
     public static string KeywordsText => string.Join(", ", Keywords);
+
+    // Websites (matched against browser tab titles). These are closed by
+    // closing ONLY the matching tab -- the browser itself is never killed.
+    // Add domain / URL fragments here, e.g. "youtube.com/shorts".
+    public static readonly string[] WebsiteKeywords =
+    [
+        "watchdocumentaries", "msn", "youtube.com/shorts"
+    ];
+
+    public static string WebsiteKeywordsText => string.Join(", ", WebsiteKeywords);
 }

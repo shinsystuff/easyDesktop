@@ -5,6 +5,9 @@ DefaultDirName={pf}\easyDesktop
 Uninstallable=yes
 Compression=lzma
 SolidCompression=yes
+; Relative to this .iss file, so it works both locally and in CI.
+OutputDir=Output
+OutputBaseFilename=easyDesktop_Install
 
 [Files]
-Source: "E:\!easyDesktop\easyDesktop\publish\easyDesktop.exe"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
+Source: "publish\easyDesktop.exe"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
