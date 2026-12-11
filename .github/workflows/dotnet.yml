@@ -38,7 +38,8 @@ jobs:
       run: choco install innosetup -y --no-progress
 
     - name: Create Inno Setup Installer
-      run: & "$env:ProgramFiles\Inno Setup 7\ISCC.exe" easyDesktop_install.iss
+      run: |
+        & "$env:ProgramFiles\Inno Setup 7\ISCC.exe" easyDesktop_install.iss
 
     - name: Publish Release
       if: github.event_name == 'push'
