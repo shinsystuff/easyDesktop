@@ -767,8 +767,8 @@ public partial class MainWindow : Window
 
             if (autoClose)
             {
-                // Browser *website* matches: close ONLY the matching tab, never
-                // the browser process (the user may have study tabs open too).
+                // Browser *website* matches (title-based, not process-based):
+                // close ONLY the matching tab, never the browser process.
                 var siteHits = detected.Where(d => !d.ProcessMatch && IsBrowserProcess(d.ProcessName.ToLowerInvariant()))
                                        .Select(d => d.Pid).Distinct()
                                        .Where(pid => pid != Environment.ProcessId).ToList();
@@ -787,8 +787,10 @@ public partial class MainWindow : Window
                     });
                 }
 
-                // Everything else (real apps, incl. blocked processes): close the process as before.
-                var pids = detected.Where(d => d.AutoCloseEligible && !IsBrowserProcess(d.ProcessName.ToLowerInvariant()))
+                // Real blocked *apps* (non-browser): close the process as before.
+                // Browsers are excluded here too -- a browser is never process-closed
+                // from Study mode, even if its window title matched a keyword.
+                var pids = detected.Where(d => d.AutoCloseEligible && d.ProcessMatch && !IsBrowserProcess(d.ProcessName.ToLowerInvariant()))
                                    .Select(d => d.Pid).Distinct()
                                    .Where(pid => pid != Environment.ProcessId).ToList();
                 if (pids.Count > 0) await Task.Run(() => CloseProcesses(pids));
@@ -983,18 +985,52 @@ public partial class MainWindow : Window
     // The browser process itself is NEVER closed (other tabs may be study material).
     // Strategy: for every top-level window of the browser PID, walk its UI
     // Automation tab strip; for each tab whose title matches, select it
-    // (bring that exact tab to the front), then send Ctrl+W. If UIA cannot
-    // find the tab (e.g. the window is on another desktop), fall back to the
-    // window title: if the *active* tab title matches, that window is already
-    // showing the blocked site, so Ctrl+W there is safe. If neither matches,
-    // do nothing this tick -- the 2s scan will retry. Never Kill() a browser.
+    // (bring that exact tab to the front), then send Ctrl+W. If that tab is
+    // the window's ONLY tab, Ctrl+W would close the window too -- so first
+    // open a blank tab (Ctrl+T, about:blank) and switch back, guaranteeing
+    // the window/browser survives. If UIA cannot find the tab (e.g. window
+    // on another desktop), fall back to the window title: if the *active*
+    // tab title matches, Ctrl+W there is safe (same only-tab guard applies).
+    // If neither matches, do nothing this tick -- the 2s scan retries.
     private static void CloseMatchingBrowserTabs(int pid, string[] websiteKeywords)
     {
         var kws = websiteKeywords.Select(k => k.ToLowerInvariant()).Where(k => k.Length > 0).ToArray();
         if (kws.Length == 0) return;
 
-        bool TitleMatches(string title) =>
-            !string.IsNullOrWhiteSpace(title) && kws.Any(kw => title.ToLowerInvariant().Contains(kw));
+        bool TitleMatches(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title)) return false;
+            string t = title.ToLowerInvariant();
+            // Strip punctuation/spaces so "watchdocumentaries.com", "WatchDocumentaries"
+            // and "Watch Documentaries" all match the same keyword.
+            string squashed = new string(t.Where(char.IsLetterOrDigit).ToArray());
+            return kws.Any(kw =>
+            {
+                string k = kw.ToLowerInvariant();
+                if (t.Contains(k)) return true;
+                string kSquashed = new string(k.Where(char.IsLetterOrDigit).ToArray());
+                return kSquashed.Length > 0 && squashed.Contains(kSquashed);
+            });
+        }
+
+        void Foreground(IntPtr h) {
+            if (NativeMethods.IsIconic(h)) NativeMethods.ShowWindow(h, 9 /*SW_RESTORE*/);
+            NativeMethods.SetForegroundWindow(h);
+            Thread.Sleep(120);
+        }
+
+        // Close the ACTIVE tab of an already-foregrounded window, protecting
+        // the window: if it's the only tab, spawn a blank one first.
+        void CloseActiveTabSafely(bool isOnlyTab) {
+            if (isOnlyTab) {
+                SendKeys(NativeMethods.VK_LCONTROL, (byte)'T'); // new tab
+                Thread.Sleep(150);
+                SendKeys(NativeMethods.VK_LCONTROL, (byte)'1'); // back to first (blocked) tab
+                Thread.Sleep(120);
+            }
+            SendCloseTabKeys();
+            Thread.Sleep(120);
+        }
 
         NativeMethods.EnumWindows((hWnd, _) =>
         {
@@ -1005,7 +1041,7 @@ public partial class MainWindow : Window
                 if ((int)wpid != pid) return true;
 
                 // 1) UIA: enumerate the tab strip of this window.
-                bool closedViaUia = false;
+                bool handledViaUia = false;
                 try
                 {
                     var root = System.Windows.Automation.AutomationElement.FromHandle(hWnd);
@@ -1013,32 +1049,35 @@ public partial class MainWindow : Window
                         new System.Windows.Automation.PropertyCondition(
                             System.Windows.Automation.AutomationElement.ControlTypeProperty,
                             System.Windows.Automation.ControlType.TabItem));
-                    foreach (System.Windows.Automation.AutomationElement tab in tabItems)
+                    int totalTabs = tabItems.Count;
+                    // Snapshot names first -- closing a tab invalidates the collection.
+                    var tabs = new System.Collections.Generic.List<System.Windows.Automation.AutomationElement>();
+                    foreach (System.Windows.Automation.AutomationElement t in tabItems) tabs.Add(t);
+                    int matched = tabs.Count(t => TitleMatches(t.Current.Name ?? ""));
+                    if (matched > 0) handledViaUia = true;
+                    int remaining = totalTabs;
+                    foreach (var tab in tabs)
                     {
                         string name = tab.Current.Name ?? "";
                         if (!TitleMatches(name)) continue;
-                        // Select this exact tab, give the browser a beat to retitle, then Ctrl+W.
                         try { tab.SetFocus(); } catch { }
-                        if (NativeMethods.IsIconic(hWnd)) NativeMethods.ShowWindow(hWnd, 9 /*SW_RESTORE*/);
-                        NativeMethods.SetForegroundWindow(hWnd);
-                        Thread.Sleep(120);
-                        closedViaUia |= SendCloseTabKeys();
-                        Thread.Sleep(120);
+                        Foreground(hWnd);
+                        CloseActiveTabSafely(remaining <= 1);
+                        remaining--;
                     }
                 }
                 catch { /* UIA unavailable for this browser/window -- fall through */ }
 
                 // 2) Fallback: window title shows the ACTIVE tab. Only close if it matches.
-                if (!closedViaUia)
+                //    Tab count unknown here, so always protect the window with a spare tab.
+                if (!handledViaUia)
                 {
                     var sb = new System.Text.StringBuilder(512);
                     NativeMethods.GetWindowText(hWnd, sb, 512);
                     if (TitleMatches(sb.ToString()))
                     {
-                        if (NativeMethods.IsIconic(hWnd)) NativeMethods.ShowWindow(hWnd, 9 /*SW_RESTORE*/);
-                        NativeMethods.SetForegroundWindow(hWnd);
-                        Thread.Sleep(120);
-                        SendCloseTabKeys();
+                        Foreground(hWnd);
+                        CloseActiveTabSafely(isOnlyTab: true);
                     }
                 }
             }
@@ -1048,7 +1087,10 @@ public partial class MainWindow : Window
     }
 
     // Ctrl+W -- closes the active tab in Chrome/Edge/Firefox/Brave/Opera etc.
-    private static bool SendCloseTabKeys()
+    private static bool SendCloseTabKeys() => SendKeys(NativeMethods.VK_LCONTROL, (byte)'W');
+
+    // Send a Ctrl+<key> chord via SendInput.
+    private static bool SendKeys(byte modifierVk, byte keyVk)
     {
         try
         {
@@ -1059,7 +1101,7 @@ public partial class MainWindow : Window
                 type = NativeMethods.INPUT_KEYBOARD,
                 u = new NativeMethods.INPUT_UNION
                 {
-                    ki = new NativeMethods.KEYBDINPUT { wVk = NativeMethods.VK_LCONTROL, dwFlags = 0 }
+                    ki = new NativeMethods.KEYBDINPUT { wVk = modifierVk, dwFlags = 0 }
                 }
             });
             inputs.Add(new NativeMethods.INPUT
@@ -1067,7 +1109,7 @@ public partial class MainWindow : Window
                 type = NativeMethods.INPUT_KEYBOARD,
                 u = new NativeMethods.INPUT_UNION
                 {
-                    ki = new NativeMethods.KEYBDINPUT { wVk = (byte)'W', dwFlags = 0 }
+                    ki = new NativeMethods.KEYBDINPUT { wVk = keyVk, dwFlags = 0 }
                 }
             });
             inputs.Add(new NativeMethods.INPUT
@@ -1075,7 +1117,7 @@ public partial class MainWindow : Window
                 type = NativeMethods.INPUT_KEYBOARD,
                 u = new NativeMethods.INPUT_UNION
                 {
-                    ki = new NativeMethods.KEYBDINPUT { wVk = (byte)'W', dwFlags = NativeMethods.KEYEVENTF_KEYUP }
+                    ki = new NativeMethods.KEYBDINPUT { wVk = keyVk, dwFlags = NativeMethods.KEYEVENTF_KEYUP }
                 }
             });
             inputs.Add(new NativeMethods.INPUT
@@ -1083,7 +1125,7 @@ public partial class MainWindow : Window
                 type = NativeMethods.INPUT_KEYBOARD,
                 u = new NativeMethods.INPUT_UNION
                 {
-                    ki = new NativeMethods.KEYBDINPUT { wVk = NativeMethods.VK_LCONTROL, dwFlags = NativeMethods.KEYEVENTF_KEYUP }
+                    ki = new NativeMethods.KEYBDINPUT { wVk = modifierVk, dwFlags = NativeMethods.KEYEVENTF_KEYUP }
                 }
             });
 
@@ -1188,7 +1230,9 @@ public partial class MainWindow : Window
                 string pname = "";
                 try { pname = Process.GetProcessById((int)pid).ProcessName; } catch { }
                 var label = "Window: " + pname + " — " + title;
-                if (seen.Add(label)) detected.Add(new DetectedApp((int)pid, pname, label, ProcessMatch: false, AutoCloseEligible: IsBrowserProcess(pname.ToLowerInvariant())));
+                // Browsers: title matches are handled tab-only (see CloseMatchingBrowserTabs),
+                // so they are deliberately NOT AutoCloseEligible -- nothing may process-close them.
+                if (seen.Add(label)) detected.Add(new DetectedApp((int)pid, pname, label, ProcessMatch: false, AutoCloseEligible: false));
             }
             catch { }
             return true;
