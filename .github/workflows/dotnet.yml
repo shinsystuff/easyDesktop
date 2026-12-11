@@ -38,8 +38,14 @@ jobs:
       run: choco install innosetup -y --no-progress
 
     - name: Create Inno Setup Installer
+      shell: pwsh
       run: |
-        & "$env:ProgramFiles\Inno Setup 7\ISCC.exe" easyDesktop_install.iss
+        # choco's innosetup package installs v6 ("Inno Setup 6"), version varies -- find ISCC.exe instead of hardcoding a version folder.
+        $iscc = Get-ChildItem "${env:ProgramFiles}\Inno Setup *\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $iscc) { throw "ISCC.exe not found under Program Files (Inno Setup * folders searched)" }
+        Write-Host "Using $($iscc.FullName)"
+        & $iscc.FullName easyDesktop_install.iss
+        if ($LASTEXITCODE -ne 0) { throw "ISCC.exe failed with exit code $LASTEXITCODE" }
 
     - name: Publish Release
       if: github.event_name == 'push'
