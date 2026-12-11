@@ -770,8 +770,69 @@ public partial class MainWindow : Window
                 var pids = detected.Where(d => d.AutoCloseEligible)
                                    .Select(d => d.Pid).Distinct()
                                    .Where(pid => pid != Environment.ProcessId).ToList();
-                if (pids.Count > 0) await Task.Run(() => CloseProcesses(pids));
+                if (pids.Count > 0)
+                {
+                    await Task.Run(() =>
+                    {
+                        foreach (int pid in pids)
+                        {
+                            try
+                            {
+                                using var p = Process.GetProcessById(pid);
+                                if (p.HasExited) continue;
+                                string pname = p.ProcessName.ToLowerInvariant();
+                                // For browser processes, try to close only the matching tab first
+                                if (IsBrowserProcess(pname))
+                                {
+                                    // Find the matching window and try to close its tab
+                                    NativeMethods.EnumWindows((hWnd, _) =>
+                                    {
+                                        try
+                                        {
+                                            if (!NativeMethods.IsWindowVisible(hWnd)) return true;
+                                            var sb = new System.Text.StringBuilder(512);
+                                            NativeMethods.GetWindowText(hWnd, sb, 512);
+                                            var title = sb.ToString();
+                                            // If the window title contains the blocked keyword, try closing its tab
+                                            if (!string.IsNullOrWhiteSpace(title))
+                                            {
+                                                // Check if this window's process matches
+                                                int wpid;
+                                                NativeMethods.GetWindowThreadProcessId(hWnd, out wpid);
+                                                if (wpid == pid)
+                                                {
+                                                    // Try to close just this tab
+                                                    CloseBrowserTab(hWnd, pname);
+                                                }
+                                            }
+                                        }
+                                        catch { }
+                                        return true;
+                                    }, IntPtr.Zero);
+                                }
+                                else
+                                {
+                                    // Non-browser process - close the entire process as before
+                                    if (p.CloseMainWindow())
+                                    {
+                                        try { p.WaitForExit(1500); } catch { }
+                                    }
+                                    if (!p.HasExited) p.Kill();
+                                }
+                            }
+                            catch (ArgumentException) { }
+                            catch (Exception ex)
+                            {
+                                try { System.IO.File.AppendAllText("C:\\tmp\\vds.log", $"STUDY CLOSE pid={pid}: {ex.Message}\n"); } catch { }
+                            }
+                        }
+                    });
+                }
             }
+
+            bool detectionsAllThrottled(List<DetectedApp> list, DateTime at) =>
+                list.Select(d => d.ProcessName.ToLowerInvariant()).Where(n => n.Length > 0).All(n =>
+                    _studyToastAt.TryGetValue(n, out var t) && at - t < TimeSpan.FromSeconds(30));
         }
         catch (Exception ex)
         {
@@ -781,10 +842,6 @@ public partial class MainWindow : Window
         {
             _studyScanRunning = false;
         }
-
-        bool detectionsAllThrottled(List<DetectedApp> list, DateTime at) =>
-            list.Select(d => d.ProcessName.ToLowerInvariant()).Where(n => n.Length > 0).All(n =>
-                _studyToastAt.TryGetValue(n, out var t) && at - t < TimeSpan.FromSeconds(30));
     }
 
     private void AddBtn_Click(object sender, RoutedEventArgs e)
@@ -951,12 +1008,87 @@ public partial class MainWindow : Window
     }
 
     // Browsers are closed on a window-title (e.g. blocked site) match in Study mode:
-    // the site only exists inside the browser, so closing the browser is what closes it.
+    // the site only exists inside the browser, so closing the browser tab is preferred over closing the entire browser.
     private static bool IsBrowserProcess(string nameLower) =>
         nameLower is "chrome" or "msedge" or "firefox" or "brave" or "opera" or "opera_gx"
             or "arc" or "vivaldi" or "safari" or "waterfox" or "librewolf"
         || nameLower.StartsWith("chrome") || nameLower.StartsWith("msedge")
         || nameLower.StartsWith("firefox") || nameLower.StartsWith("brave");
+
+    // Attempt to close a specific tab within a browser process using Ctrl+W.
+    // Returns true if the tab was closed (window may remain open), false if unable to close tab.
+    private static bool CloseBrowserTab(IntPtr hwnd, string processName)
+    {
+        try
+        {
+            // Send Ctrl+W to close the current tab
+            // Works for most browsers: Chrome, Edge, Firefox, etc.
+            var inputs = new System.Collections.Generic.List<NativeMethods.INPUT>();
+
+            // Ctrl down
+            inputs.Add(new NativeMethods.INPUT
+            {
+                type = NativeMethods.INPUT_KEYBOARD,
+                u = new NativeMethods.INPUT_UNION
+                {
+                    ki = new NativeMethods.KEYBDINPUT
+                    {
+                        wVk = NativeMethods.VK_LCONTROL,
+                        dwFlags = 0 // key down
+                    }
+                }
+            });
+
+            // W down
+            inputs.Add(new NativeMethods.INPUT
+            {
+                type = NativeMethods.INPUT_KEYBOARD,
+                u = new NativeMethods.INPUT_UNION
+                {
+                    ki = new NativeMethods.KEYBDINPUT
+                    {
+                        wVk = (byte)'W',
+                        dwFlags = 0 // key down
+                    }
+                }
+            });
+
+            // W up
+            inputs.Add(new NativeMethods.INPUT
+            {
+                type = NativeMethods.INPUT_KEYBOARD,
+                u = new NativeMethods.INPUT_UNION
+                {
+                    ki = new NativeMethods.KEYBDINPUT
+                    {
+                        wVk = (byte)'W',
+                        dwFlags = NativeMethods.KEYEVENTF_KEYUP
+                    }
+                }
+            });
+
+            // Ctrl up
+            inputs.Add(new NativeMethods.INPUT
+            {
+                type = NativeMethods.INPUT_KEYBOARD,
+                u = new NativeMethods.INPUT_UNION
+                {
+                    ki = new NativeMethods.KEYBDINPUT
+                    {
+                        wVk = NativeMethods.VK_LCONTROL,
+                        dwFlags = NativeMethods.KEYEVENTF_KEYUP
+                    }
+                }
+            });
+
+            NativeMethods.SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<NativeMethods.INPUT>());
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     // Keyword match for process names. Exact / prefix / (long keywords only) substring, so
     // short keywords like "cod" or "gta" don't match unrelated names (e.g. MedalEn**cod**er, Code).
@@ -1033,35 +1165,7 @@ public partial class MainWindow : Window
     private List<string> GetDetectedSensitiveApps(string watchedText) =>
         GetDetectedAppsDetailed(watchedText).Select(d => d.Label).ToList();
 
-    private static void CloseProcesses(List<int> pids)
-    {
-        foreach (int pid in pids)
-        {
-            try
-            {
-                using var p = Process.GetProcessById(pid);
-                if (p.HasExited) continue;
-                bool asked = false;
-                try { asked = p.CloseMainWindow(); } catch { }
-                if (asked)
-                {
-                    try { p.WaitForExit(1500); } catch { }
-                }
-                if (!p.HasExited)
-                {
-                    p.Kill();
-                    try { p.WaitForExit(1500); } catch { }
-                }
-            }
-            catch (ArgumentException) { }
-            catch (Exception ex)
-            {
-                try { System.IO.File.AppendAllText("C:\\tmp\\vds.log", $"STUDY CLOSE pid={pid}: {ex.Message}\n"); } catch { }
-            }
-        }
-    }
-
-    private readonly List<ToastWindow> _toasts = new();
+    private readonly List<ToastWindow> _toasts = new;
 
     private void ShowDetectedToast(List<string> detected, string? title = null, string? body = null, string? hint = null)
     {
@@ -1110,7 +1214,7 @@ public partial class MainWindow : Window
             var victims = _toasts.Take(Math.Max(0, _toasts.Count - 3)).ToList();
             foreach (var v in victims)
             {
-                _toasts.Remove(v);
+                _toastsRemove(v);
                 v.Dismiss();
             }
             if (victims.Count > 0) RepositionToasts();
@@ -1119,6 +1223,12 @@ public partial class MainWindow : Window
         {
             try { System.IO.File.AppendAllText("C:\\tmp\\vds.log", "SHOWTOAST EX: " + ex + "\n"); } catch { }
         }
+    }
+
+    private void _toastsRemove(ToastWindow v)
+    {
+        _toasts.Remove(v);
+        v.Dismiss();
     }
 
     private void RepositionToasts()

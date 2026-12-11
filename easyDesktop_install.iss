@@ -1,10 +1,10 @@
 [Setup]
 AppName=easyDesktop
-AppVersion=1.0
+AppVersion=0.1.1
 DefaultDirName={pf}\easyDesktop
 Uninstallable=yes
 Compression=lzma
 SolidCompression=yes
 
 [Files]
-Source: "{src}\easyDesktop.exe"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
+Source: "E:\!easyDesktop\easyDesktop\publish\easyDesktop.exe"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
