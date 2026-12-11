@@ -24,7 +24,3 @@ A lightweight Windows desktop switcher built with .NET 10 WPF.
 ```powershell
 dotnet publish -c Release -r win-x64 --nologo -v q
 ```
-
-## License
-
-MIT
