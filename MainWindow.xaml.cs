@@ -797,7 +797,7 @@ public partial class MainWindow : Window
                                             if (!string.IsNullOrWhiteSpace(title))
                                             {
                                                 // Check if this window's process matches
-                                                int wpid;
+                                                uint wpid;
                                                 NativeMethods.GetWindowThreadProcessId(hWnd, out wpid);
                                                 if (wpid == pid)
                                                 {
@@ -1165,7 +1165,7 @@ public partial class MainWindow : Window
     private List<string> GetDetectedSensitiveApps(string watchedText) =>
         GetDetectedAppsDetailed(watchedText).Select(d => d.Label).ToList();
 
-    private readonly List<ToastWindow> _toasts = new;
+    private readonly List<ToastWindow> _toasts = new List<ToastWindow>();
 
     private void ShowDetectedToast(List<string> detected, string? title = null, string? body = null, string? hint = null)
     {
