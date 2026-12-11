@@ -8,7 +8,7 @@ public static class BlockedApps
     public static readonly string[] Keywords =
     [
         "teams", "watchdocumentaries", "steam", "epic", "battlenet", "origin", "uplay", "riot",
-        "minecraft", "roblox", "fortnite", "gta", "valorant", "apex", "warzone", "cod", "league",
+        "minecraft", "roblox", "fortnite", "gta", "valorant", "apex", "warzone", "cod", "league", "pinkbike", "msn"
     ];
 
     public static string KeywordsText => string.Join(", ", Keywords);
