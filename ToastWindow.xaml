@@ -17,7 +17,7 @@
       <Setter Property="Width" Value="26"/>
       <Setter Property="Height" Value="26"/>
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Foreground" Value="#9BA1AF"/>
+      <Setter Property="Foreground" Value="{DynamicResource CloseButtonForeground}"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FontSize" Value="13"/>
@@ -29,11 +29,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Chrome" Property="Background" Value="#26FFFFFF"/>
-                <Setter Property="Foreground" Value="White"/>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource CloseButtonHoverBackground}"/>
+                <Setter Property="Foreground" Value="{DynamicResource CloseButtonHoverForeground}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Chrome" Property="Background" Value="#3DFFFFFF"/>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource CloseButtonPressedBackground}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -43,14 +43,14 @@
   </Window.Resources>
 
   <Border x:Name="Card" CornerRadius="16" Padding="16,14,12,12"
-          BorderBrush="#2BFFFFFF" BorderThickness="1"
+          BorderBrush="{DynamicResource CardBorder}" BorderThickness="1"
           MouseEnter="Card_MouseEnter" MouseLeave="Card_MouseLeave"
           MouseLeftButtonUp="Card_MouseLeftButtonUp"
           Opacity="0">
     <Border.Background>
       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Offset="0" Color="#F2272931"/>
-        <GradientStop Offset="1" Color="#F216171C"/>
+        <GradientStop Offset="0" Color="{DynamicResource CardGradTop}"/>
+        <GradientStop Offset="1" Color="{DynamicResource CardGradBottom}"/>
       </LinearGradientBrush>
     </Border.Background>
     <Border.Effect>
@@ -84,19 +84,19 @@
         <StackPanel Grid.Column="1" VerticalAlignment="Top">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock x:Name="TitleText" Text="easyDesktop ready" FontSize="13.5" FontWeight="SemiBold"
-                       Foreground="#F5F6F8" VerticalAlignment="Center"/>
+                       Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
             <Border x:Name="Badge" CornerRadius="9" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center">
               <TextBlock x:Name="BadgeText" FontSize="10" FontWeight="Bold" Foreground="White"/>
             </Border>
           </StackPanel>
-          <TextBlock x:Name="BodyText" FontSize="11.5" Foreground="#B9BEC9" TextWrapping="Wrap"
+          <TextBlock x:Name="BodyText" FontSize="11.5" Foreground="{DynamicResource ToastBodyText}" TextWrapping="Wrap"
                      Margin="0,3,4,0" LineHeight="16"/>
 
-          <Border x:Name="DetailsPanel" CornerRadius="10" Background="#14FFFFFF" Padding="10,8" Margin="0,10,4,0">
+          <Border x:Name="DetailsPanel" CornerRadius="10" Background="{DynamicResource DetailsBackground}" Padding="10,8" Margin="0,10,4,0">
             <StackPanel x:Name="DetailsList"/>
           </Border>
 
-          <TextBlock x:Name="HintText" FontSize="10.5" Foreground="#7E8593" Margin="0,9,0,0"/>
+          <TextBlock x:Name="HintText" FontSize="10.5" Foreground="{DynamicResource HintText}" Margin="0,9,0,0"/>
         </StackPanel>
 
         <Button Grid.Column="2" Style="{StaticResource CloseButtonStyle}" Content="×"
@@ -105,7 +105,7 @@
       </Grid>
 
       <!-- Auto-dismiss countdown -->
-      <Border Grid.Row="1" Height="3" CornerRadius="2" Background="#1FFFFFFF" Margin="2,12,2,0">
+      <Border Grid.Row="1" Height="3" CornerRadius="2" Background="{DynamicResource ProgressTrack}" Margin="2,12,2,0">
         <Border x:Name="ProgressFill" CornerRadius="2" HorizontalAlignment="Stretch">
           <Border.RenderTransform>
             <ScaleTransform ScaleX="1" ScaleY="1"/>

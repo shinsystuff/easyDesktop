@@ -196,17 +196,23 @@ internal static class NativeMethods
             var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
             IntPtr devicePtr;
             int hr = enumerator.GetDefaultAudioEndpoint(0, 1, out devicePtr); // eRender, eMultimedia
-            if (hr != 0) return false;
+            if (hr != 0) { Marshal.ReleaseComObject(enumerator); return false; }
             var device = (IMMDevice)Marshal.GetObjectForIUnknown(devicePtr);
+            Marshal.ReleaseComObject(enumerator);
+            if (device == null) return false;
             var iid = new Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F");
             object asmObj;
             hr = device.Activate(ref iid, 1, IntPtr.Zero, out asmObj); // CLSCTX_INPROC_SERVER
-            if (hr != 0) return false;
+            Marshal.ReleaseComObject(device);
+            if (hr != 0) { Marshal.ReleaseComObject(asmObj); return false; }
             var asm = (IAudioSessionManager2)asmObj;
             IntPtr enumPtr;
             hr = asm.GetSessionEnumerator(out enumPtr);
-            if (hr != 0) return false;
+            Marshal.ReleaseComObject(asm);
+            if (hr != 0) { Marshal.ReleaseComObject(asmObj); return false; }
             var senum = (IAudioSessionEnumerator)Marshal.GetObjectForIUnknown(enumPtr);
+            Marshal.ReleaseComObject(enumPtr);
+            if (senum == null) return false;
             int count;
             senum.GetCount(out count);
             for (int i = 0; i < count; i++)
@@ -216,9 +222,12 @@ internal static class NativeMethods
                 var ctrl = (IAudioSessionControl)session;
                 int state;
                 ctrl.GetState(out state);
+                Marshal.ReleaseComObject(ctrl);
+                Marshal.ReleaseComObject(session);
                 // AudioSessionStateActive = 1
-                if (state == 1) return true;
+                if (state == 1) { Marshal.ReleaseComObject(senum); return true; }
             }
+            Marshal.ReleaseComObject(senum);
             return false;
         }
         catch

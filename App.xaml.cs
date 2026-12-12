@@ -8,5 +8,11 @@ public partial class App : Application
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        // Load theme from settings
+        var settings = SettingsStore.Load();
+        string themeName = settings?.Theme ?? "Dark";
+        ThemeService.Current = ThemeService.Load(themeName);
+        ThemeService.Apply(ThemeService.Current);
     }
 }

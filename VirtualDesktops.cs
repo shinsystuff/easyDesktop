@@ -40,7 +40,12 @@ internal static class VirtualDesktops
 
     public static void Log(string msg)
     {
-        try { File.AppendAllText(@"C:\tmp\vds.log", $"VDESK {DateTimeOffset.Now:HH:mm:ss.fff} {msg}\n"); } catch { }
+        try
+        {
+            Directory.CreateDirectory(@"C:\tmp");
+            File.AppendAllText(@"C:\tmp\vds.log", $"VDESK {DateTimeOffset.Now:HH:mm:ss.fff} {msg}\n");
+        }
+        catch { }
     }
 
     public static List<IVirtualDesktop> GetAll()

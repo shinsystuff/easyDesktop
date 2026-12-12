@@ -387,6 +387,32 @@ public partial class MainWindow : Window
         else
             EnterGamingMode(announce: false);
 
+        // Theme combo box setup
+        ThemeComboBox.ItemsSource = new[] { "Light", "Dark", "Custom" };
+        ThemeComboBox.SelectedItem = ThemeService.Current.Name;
+        ThemeComboBox.SelectionChanged += ThemeComboBox_SelectionChanged;
+
+        // Startup update check (non-blocking)
+        Task.Run(async () =>
+        {
+            try
+            {
+                var info = await UpdateManager.CheckAsync();
+                if (info != null && UpdateManager.IsNewer(UpdateManager.CurrentVersion, info.Version))
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        ShowToast(ToastKind.Info, "Update available",
+                            $"Version {info.Version} is available.",
+                            hint: "Click 'Update' to download, or 'Later' to ignore.");
+                        UpdatePopupPanel.Visibility = Visibility.Visible;
+                        UpdatePopupText.Text = $"Update available: {info.Version}";
+                    });
+                }
+            }
+            catch { }
+        });
+
         string watchedText = BlockedApps.KeywordsText;
         Task.Run(async () =>
         {
@@ -1338,7 +1364,6 @@ public partial class MainWindow : Window
         if (d.Count == 0)
         {
             ScanResultText.Text = "None detected.";
-            ScanResultText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x3D, 0xD6, 0x8C));
             ShowToast(ToastKind.Ready, "Nothing detected",
                 "No watched apps are open right now — safe to hide.",
                 hint: _isStudyMode ? "Nothing blocked right now  ·  hover pauses"
@@ -1347,7 +1372,6 @@ public partial class MainWindow : Window
         else
         {
             ScanResultText.Text = d.Count + " detected";
-            ScanResultText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0x6B, 0x6B));
             if (_isStudyMode)
                 ShowDetectedToast(d, title: "Sensitive app in Study mode",
                     body: $"{d.Count} watched app{(d.Count == 1 ? "" : "s")} detected — Study mode blocks {(d.Count == 1 ? "it" : "them")} on the next scan (or close manually now).",
@@ -1359,5 +1383,63 @@ public partial class MainWindow : Window
 
     private void UpdateButtons()
     {
+    }
+
+    private void ThemeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ThemeComboBox?.SelectedItem is string selected && ThemeService.Current.Name != selected)
+        {
+            ThemeService.Current = ThemeService.Load(selected);
+            ThemeService.Apply(ThemeService.Current);
+            var s = SettingsStore.Load() ?? new AppSettings();
+            s.Theme = selected;
+            SettingsStore.Save(s);
+        }
+    }
+
+    private async void CheckUpdateBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var info = await UpdateManager.CheckAsync();
+        if (info != null && UpdateManager.IsNewer(UpdateManager.CurrentVersion, info.Version))
+        {
+            ShowToast(ToastKind.Info, "Update available",
+                $"Version {info.Version} is available.\nReleased: {DateTime.UtcNow:yyyy-MM-dd}",
+                hint: "Click 'Update' to download, or 'Later' to ignore.");
+            UpdateStatusText.Text = $"Update available: {info.Version}";
+            UpdatePopupPanel.Visibility = Visibility.Visible;
+            UpdatePopupText.Text = $"Update available: {info.Version}";
+        }
+        else if (info != null)
+        {
+            UpdateStatusText.Text = $"Already on latest version {info.Version}";
+            UpdatePopupPanel.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            UpdateStatusText.Text = "Could not check for updates.";
+            UpdatePopupPanel.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void UpdateNowBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(UpdatePopupText?.Text)) { UpdatePopupPanel.Visibility = Visibility.Collapsed; return; }
+
+        var info = await UpdateManager.CheckAsync();
+        if (info != null && !string.IsNullOrEmpty(info.AssetUrl) && UpdateManager.IsNewer(UpdateManager.CurrentVersion, info.Version))
+        {
+            bool ok = await UpdateManager.DownloadAndInstallAsync(info.AssetUrl);
+            if (!ok)
+            {
+                UpdateStatusText.Text = "Update failed — check C:\\tmp\\vds.log";
+            }
+            return;
+        }
+        UpdatePopupPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void UpdateLaterBtn_Click(object sender, RoutedEventArgs e)
+    {
+        UpdatePopupPanel.Visibility = Visibility.Collapsed;
     }
 }

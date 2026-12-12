@@ -17,17 +17,18 @@ public sealed class BindingSettings
     public bool ToggleStudy { get; set; }
 }
 
-public sealed class AppSettings
-{
-    public List<BindingSettings> Bindings { get; set; } = new();
-    public int MaxDesktops { get; set; } = 2;
-    public bool WarnOnSwitch { get; set; } = true;
-    public bool SoundOnNotify { get; set; } = true;
-    public bool AutoCloseStudy { get; set; } = true;
-    public bool StudyMode { get; set; }
-    public bool ShowToasts { get; set; } = true;
-    public bool SettingsOpen { get; set; }
-}
+    public sealed class AppSettings
+    {
+        public List<BindingSettings> Bindings { get; set; } = new();
+        public int MaxDesktops { get; set; } = 2;
+        public bool WarnOnSwitch { get; set; } = true;
+        public bool SoundOnNotify { get; set; } = true;
+        public bool AutoCloseStudy { get; set; } = true;
+        public bool StudyMode { get; set; }
+        public bool ShowToasts { get; set; } = true;
+        public bool SettingsOpen { get; set; }
+        public string Theme { get; set; } = "Dark";
+    }
 
 public static class SettingsStore
 {
@@ -44,8 +45,9 @@ public static class SettingsStore
             if (!File.Exists(FilePath)) return null;
             return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options);
         }
-        catch
+        catch (Exception ex)
         {
+            VirtualDesktops.Log($"Load settings failed: {ex.Message}");
             return null;
         }
     }
@@ -57,9 +59,9 @@ public static class SettingsStore
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, Options));
         }
-        catch
+        catch (Exception ex)
         {
-            // Settings are best-effort; never crash the switcher over a failed save.
+            VirtualDesktops.Log($"Save settings failed: {ex.Message}");
         }
     }
 }

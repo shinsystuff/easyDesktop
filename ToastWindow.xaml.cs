@@ -88,7 +88,7 @@ public partial class ToastWindow : Window
                 {
                     Text = d,
                     FontSize = 11,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0xD7, 0xDA, 0xE3)),
+                    Foreground = (SolidColorBrush)Application.Current.Resources["TextSecondaryStrong"],
                     TextWrapping = TextWrapping.Wrap,
                     MaxWidth = 285,
                 });

@@ -6,11 +6,11 @@
         MinHeight="360" MinWidth="520"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
-        Foreground="#E8EAF0" FontFamily="Segoe UI" FontSize="12.5">
+        Foreground="{DynamicResource TextPrimary}" FontFamily="Segoe UI" FontSize="12.5">
   <Window.Background>
     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-      <GradientStop Offset="0" Color="#1D1F26"/>
-      <GradientStop Offset="1" Color="#14151A"/>
+      <GradientStop Offset="0" Color="{DynamicResource WallTop}"/>
+      <GradientStop Offset="1" Color="{DynamicResource WallBottom}"/>
     </LinearGradientBrush>
   </Window.Background>
   <Window.Resources>
@@ -20,9 +20,9 @@
       <Setter Property="MinWidth" Value="90"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="12.5"/>
-      <Setter Property="Foreground" Value="#E8EAF0"/>
-      <Setter Property="Background" Value="#2A2D36"/>
-      <Setter Property="BorderBrush" Value="#3A3E4A"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="Background" Value="{DynamicResource ButtonBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorder}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
@@ -34,14 +34,14 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Chrome" Property="Background" Value="#343845"/>
-                <Setter TargetName="Chrome" Property="BorderBrush" Value="#4D5266"/>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ButtonHover}"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ButtonBorderHover}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Chrome" Property="Background" Value="#1F2129"/>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ButtonPressed}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Foreground" Value="#6B7080"/>
+                <Setter Property="Foreground" Value="{DynamicResource DisabledText}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -53,12 +53,12 @@
       <Setter Property="Padding" Value="9,6"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="12.5"/>
-      <Setter Property="Foreground" Value="#EDEFF4"/>
-      <Setter Property="Background" Value="#15161B"/>
-      <Setter Property="BorderBrush" Value="#333747"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="Background" Value="{DynamicResource TextBoxBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource TextBoxBorder}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CaretBrush" Value="#5CC8FF"/>
-      <Setter Property="SelectionBrush" Value="#3D5A80"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource SelectionBrush}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
@@ -68,11 +68,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Chrome" Property="BorderBrush" Value="#5CC8FF"/>
-                <Setter TargetName="Chrome" Property="Background" Value="#1B1D24"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource TextBoxFocusedBackground}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Foreground" Value="#6B7080"/>
+                <Setter Property="Foreground" Value="{DynamicResource DisabledText}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -83,28 +83,28 @@
       <Setter Property="Margin" Value="4,2"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="12.5"/>
-      <Setter Property="Foreground" Value="#C9CDD6"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <StackPanel Orientation="Horizontal">
-              <Border x:Name="Box" Width="17" Height="17" CornerRadius="5" Background="#15161B"
-                      BorderBrush="#4A4F61" BorderThickness="1" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Margin="0,0,7,0">
-                <TextBlock x:Name="Check" Text="✓" FontSize="11" FontWeight="Bold" Foreground="#101216"
+              <Border x:Name="Box" Width="17" Height="17" CornerRadius="5" Background="{DynamicResource CheckBoxBoxBackground}"
+                      BorderBrush="{DynamicResource CheckBoxBoxBorder}" BorderThickness="1" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Margin="0,0,7,0">
+                <TextBlock x:Name="Check" Text="✓" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource CheckText}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
               </Border>
               <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
             </StackPanel>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Box" Property="Background" Value="#3DD68C"/>
-                <Setter TargetName="Box" Property="BorderBrush" Value="#3DD68C"/>
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource CheckBoxCheckedBackground}"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource CheckBoxCheckedBackground}"/>
                 <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Box" Property="BorderBrush" Value="#7A8194"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource CheckBoxHoverBorder}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.5"/>
@@ -117,7 +117,7 @@
     <Style x:Key="ModeToggleStyle" TargetType="RadioButton">
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Foreground" Value="#8A8F9C"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Padding" Value="16,7"/>
       <Setter Property="Template">
@@ -128,11 +128,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Chrome" Property="Background" Value="#1FFFFFFF"/>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ModeToggleHoverBackground}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Chrome" Property="Background" Value="#E8EAF0"/>
-                <Setter Property="Foreground" Value="#17181D"/>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ModeToggleCheckedBackground}"/>
+                <Setter Property="Foreground" Value="{DynamicResource ModeToggleCheckedForeground}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -150,11 +150,11 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0" Orientation="Vertical">
-      <TextBlock Text="easyDesktop" FontSize="20" FontWeight="SemiBold" Foreground="#F5F6F8" Margin="0,0,0,4"/>
-      <TextBlock x:Name="StatusText" Text="Hook starting…" Foreground="#5CC8FF" Margin="0,0,0,4"/>
-      <TextBlock x:Name="DesktopText" Text="Desktop: 1 / 2" Foreground="#C9CDD6" FontWeight="SemiBold" Margin="0,0,0,10"/>
+      <TextBlock Text="easyDesktop" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+      <TextBlock x:Name="StatusText" Text="Hook starting…" Foreground="{DynamicResource Accent}" Margin="0,0,0,4"/>
+      <TextBlock x:Name="DesktopText" Text="Desktop: 1 / 2" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" Margin="0,0,0,10"/>
       <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-        <Border CornerRadius="12" Background="#101116" BorderBrush="#2E3138" BorderThickness="1" Padding="3">
+        <Border CornerRadius="12" Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Padding="3">
           <StackPanel Orientation="Horizontal">
             <RadioButton x:Name="GamingModeRadio" Style="{StaticResource ModeToggleStyle}" GroupName="AppMode"
                          Content="🎮  Gaming" IsChecked="True" Checked="Mode_Checked"
@@ -165,19 +165,30 @@
           </StackPanel>
         </Border>
         <TextBlock x:Name="ModeDescriptionText" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="350"
-                   TextWrapping="Wrap" FontSize="11" Foreground="#8A8F9C"
+                   TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextMuted}"
                    Text="Gaming — press your key to cycle desktops; games stay hidden on Desktop 2."/>
       </StackPanel>
     </StackPanel>
 
-    <Border x:Name="BindingsPanel" Grid.Row="1" BorderBrush="#2E3138" BorderThickness="1" CornerRadius="12" Padding="14" Background="#1E2027">
+    <Border x:Name="UpdatePopupPanel" Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top"
+            CornerRadius="12" Padding="12,10" Background="{DynamicResource PanelBackground}"
+            BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1"
+            Visibility="Collapsed" Margin="0,0,0,4">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="UpdatePopupText" Text="Update available: v…" Foreground="{DynamicResource TextPrimary}" FontSize="12" VerticalAlignment="Center"/>
+        <Button x:Name="UpdateNowBtn" Content="Update" Click="UpdateNowBtn_Click" MinWidth="70" Margin="8,0,0,0"/>
+        <Button x:Name="UpdateLaterBtn" Content="Later" Click="UpdateLaterBtn_Click" MinWidth="50" Margin="8,0,0,0"/>
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="BindingsPanel" Grid.Row="1" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="12" Padding="14" Background="{DynamicResource PanelBackground}">
       <StackPanel>
-        <TextBlock Text="Add a binding below, press a key in its box, pick modifiers. Pressing that key cycles to the next desktop (instant, no delay)." Foreground="#AEB4C2" Margin="0,0,0,8" TextWrapping="Wrap"/>
+        <TextBlock Text="Add a binding below, press a key in its box, pick modifiers. Pressing that key cycles to the next desktop (instant, no delay)." Foreground="{DynamicResource TextSecondaryStrong}" Margin="0,0,0,8" TextWrapping="Wrap"/>
         <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
         <ItemsControl x:Name="BindingsList">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Border BorderBrush="#343842" BorderThickness="1" CornerRadius="10" Margin="0,4,0,0" Padding="10" Background="#26282F">
+              <Border BorderBrush="{DynamicResource BindingBorder}" BorderThickness="1" CornerRadius="10" Margin="0,4,0,0" Padding="10" Background="{DynamicResource BindingBackground}">
                 <Grid>
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -197,7 +208,7 @@
                     <TextBox Grid.Column="1" x:Name="KeyBox" Text="{Binding KeyDisplay}" IsReadOnly="True" Width="120"
                              PreviewKeyDown="RowKeyBox_PreviewKeyDown" PreviewMouseLeftButtonDown="RowKeyBox_PreviewMouseDown" GotFocus="RowKeyBox_GotFocus" LostFocus="RowKeyBox_LostFocus"
                              Tag="{Binding}"/>
-                    <TextBlock Grid.Column="2" Text="cycles to next desktop" VerticalAlignment="Center" Margin="6,0,4,0" Foreground="#7E8593" FontSize="11"/>
+                    <TextBlock Grid.Column="2" Text="cycles to next desktop" VerticalAlignment="Center" Margin="6,0,4,0" Foreground="{DynamicResource HintText}" FontSize="11"/>
                     <CheckBox Grid.Column="3" Content="Block key" IsChecked="{Binding Suppress, Mode=TwoWay}" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="Prevents the bound key from reaching other apps"/>
                     <CheckBox Grid.Column="4" Content="Enabled" IsChecked="{Binding Enabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                     <CheckBox Grid.Column="5" Content="Toggle Study" IsChecked="{Binding ToggleStudy, Mode=TwoWay}" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="Pressing this binding toggles Study mode instead of switching desktop"/>
@@ -226,22 +237,22 @@
           <Button x:Name="AddBtn" Content="+ Add Binding" Click="AddBtn_Click" MinWidth="110"/>
           <TextBlock Text="Max desktops:" VerticalAlignment="Center" Margin="12,0,6,0"/>
           <TextBox x:Name="MaxDesktopsBox" Text="2" Width="50" TextChanged="MaxDesktopsBox_TextChanged"/>
-          <TextBlock Text="(wrap around)" Foreground="#7E8593" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+          <TextBlock Text="(wrap around)" Foreground="{DynamicResource HintText}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
         </StackPanel>
       </StackPanel>
     </Border>
 
     <StackPanel Grid.Row="2" Margin="0,8,0,0">
       <Button x:Name="SettingsToggleBtn" Content="⚙ Settings ▸" Click="SettingsToggleBtn_Click" HorizontalAlignment="Left" Margin="0,0,0,6" ToolTip="Show/hide warning settings"/>
-      <Border x:Name="SettingsPanel" BorderBrush="#3A3524" BorderThickness="1" CornerRadius="12" Padding="14" Background="#211E17" Visibility="Collapsed">
+      <Border x:Name="SettingsPanel" BorderBrush="{DynamicResource SettingsPanelBorder}" BorderThickness="1" CornerRadius="12" Padding="14" Background="{DynamicResource SettingsPanelBackground}" Visibility="Collapsed">
       <StackPanel>
-        <TextBlock Text="Blocked-app warnings" FontSize="13" FontWeight="SemiBold" Foreground="#F5F6F8" Margin="0,0,0,6"/>
-        <TextBlock Text="In Gaming, blocked apps are only flagged. In Study mode opening one warns you and (if enabled below) closes it — including browser windows showing a blocked site." Foreground="#AEB4C2" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <TextBlock Text="Blocked-app warnings" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
+        <TextBlock Text="In Gaming, blocked apps are only flagged. In Study mode opening one warns you and (if enabled below) closes it — including browser windows showing a blocked site." Foreground="{DynamicResource TextSecondaryStrong}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
           <CheckBox x:Name="WarnOnSwitchBox" Content="Warn before switching if detected" IsChecked="True" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
           <CheckBox x:Name="SoundOnNotifyBox" Content="Play sound with notification" IsChecked="True" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
           <Button x:Name="ScanNowBtn" Content="Scan now" Click="ScanNowBtn_Click" MinWidth="90"/>
-          <TextBlock x:Name="ScanResultText" Text="" Foreground="#FF6B6B" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap"/>
+          <TextBlock x:Name="ScanResultText" Text="" Foreground="{DynamicResource ErrorText}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
           <CheckBox x:Name="AutoCloseStudyBox" Content="Study mode: auto-close sensitive apps when opened" IsChecked="True" Checked="SettingsChanged" Unchecked="SettingsChanged"
@@ -250,6 +261,15 @@
         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
           <CheckBox x:Name="ShowToastsBox" Content="Show toasts (notifications)" IsChecked="True" Checked="ShowToastsBox_Changed" Unchecked="ShowToastsBox_Changed"
                     ToolTip="Off = no popups/toasts at all, including Study-mode warnings."/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+          <TextBlock Text="Theme:" VerticalAlignment="Center" Margin="12,0,6,0"/>
+          <ComboBox x:Name="ThemeComboBox" Width="120" SelectionChanged="ThemeComboBox_SelectionChanged" VerticalAlignment="Center"/>
+          <TextBlock Text="(saved + applied immediately)" Foreground="{DynamicResource HintText}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+          <Button x:Name="CheckUpdateBtn" Content="Check for Updates" Click="CheckUpdateBtn_Click" MinWidth="120"/>
+          <TextBlock x:Name="UpdateStatusText" Text="" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
         </StackPanel>
       </StackPanel>
       </Border>
@@ -260,7 +280,7 @@
       <Button x:Name="ExitBtn" Content="Exit" Click="ExitBtn_Click"/>
     </StackPanel>
 
-    <TextBlock Grid.Row="4" Foreground="#7E8593" FontSize="11"
+    <TextBlock Grid.Row="4" Foreground="{DynamicResource HintText}" FontSize="11"
                Text="Gaming: bound key cycles desktops instantly; Desktop 1 and your gaming desktop are renamed to a blank name so the switch popup shows nothing. Study: switching locked, forced back to Desktop 1 if you try, other desktops deleted, blocked apps warned about / closed on open. Shortcuts and settings save automatically." TextWrapping="Wrap" Margin="0,4,0,0"/>
   </Grid>
 </Window>
