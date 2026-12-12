@@ -1,13 +1,20 @@
 [Setup]
 AppName=easyDesktop
-AppVersion=0.1.1
+AppVersion=1.0.0
+AppPublisher=easyDesktop
 DefaultDirName={pf}\easyDesktop
 Uninstallable=yes
 Compression=lzma
 SolidCompression=yes
-; Relative to this .iss file, so it works both locally and in CI.
 OutputDir=Output
 OutputBaseFilename=easyDesktop_Install
 
 [Files]
 Source: "publish\easyDesktop.exe"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
+
+[Icons]
+Name: "{programs}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"
+Name: "{desktop}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"
+
+[UninstallDelete]
+Type: files; Name: "{pf}\easyDesktop\easyDesktop.exe"

@@ -11,7 +11,7 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>false</SelfContained>
-    <ApplicationIcon>assets\easyDesktop.ico</ApplicationIcon>
+    <ApplicationIcon>assets\newLogo.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <!-- UI Automation: reads browser tab titles so only the matching tab gets closed -->
