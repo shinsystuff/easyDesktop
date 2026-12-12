@@ -47,18 +47,29 @@ public static class UpdateManager
             if (string.IsNullOrEmpty(tag)) return null;
 
             string assetUrl = "";
+            string? installerUrl = null;
             if (root.TryGetProperty("assets", out var assets))
             {
                 foreach (var asset in assets.EnumerateArray())
                 {
                     var name = asset.GetProperty("name").GetString();
-                    if (name?.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) == true)
+                    if (name == null) continue;
+                    var downloadUrl = asset.GetProperty("browser_download_url").GetString() ?? "";
+                    if (name.Contains("Install", StringComparison.OrdinalIgnoreCase))
                     {
-                        assetUrl = asset.GetProperty("browser_download_url").GetString() ?? "";
+                        installerUrl = downloadUrl;
                         break;
+                    }
+                    if (name?.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) == true && assetUrl == "")
+                    {
+                        assetUrl = downloadUrl;
                     }
                 }
             }
+
+            // Prefer installer asset; fall back to first exe
+            if (installerUrl != null && installerUrl.Length > 0)
+                assetUrl = installerUrl;
 
             return new UpdateInfo(tag.TrimStart('v'), url ?? "", assetUrl);
         }

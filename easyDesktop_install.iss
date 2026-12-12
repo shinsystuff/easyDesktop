@@ -37,11 +37,25 @@ Type: filesandordirs; Name: "{pf}\easyDesktop"
 function InitializeSetup(): Boolean;
 var
   ResultCode: Integer;
+  I: Integer;
 begin
   // Gracefully terminate any running instance so the exe can be replaced.
+  // First try a gentle tree kill, wait, then force-kill if needed.
   Exec('taskkill.exe', '/IM easyDesktop.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Sleep(750);
-  // Force-kill as last resort (harmless if already stopped).
+  Sleep(1000);
+
+  // Poll up to 5 times (5 seconds total) to see if the process is gone.
+  for I := 0 to 4 do
+  begin
+    Exec('tasklist.exe', '/FI "IMAGENAME eq easyDesktop.exe"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    // tasklist returns 0 even when no match; we can't easily check output here,
+    // so just wait a bit and try force-kill regardless — harmless if already gone.
+    Sleep(1000);
+  end;
+
+  // Last resort: force kill any remaining instance.
   Exec('taskkill.exe', '/IM easyDesktop.exe /F /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(750);
+
   Result := True;
 end;
