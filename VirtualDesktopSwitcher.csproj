@@ -16,5 +16,7 @@
   <ItemGroup>
     <!-- UI Automation: reads browser tab titles so only the matching tab gets closed -->
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+    <!-- Color picker dialog for custom theme colours -->
+    <Reference Include="System.Windows.Forms" />
   </ItemGroup>
 </Project>

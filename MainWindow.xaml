@@ -150,7 +150,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0" Orientation="Vertical">
-      <TextBlock Text="easyDesktop" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+      <TextBlock Text="easyDesktop v1.1.0" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
       <TextBlock x:Name="StatusText" Text="Hook starting…" Foreground="{DynamicResource Accent}" Margin="0,0,0,4"/>
       <TextBlock x:Name="DesktopText" Text="Desktop: 1 / 2" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" Margin="0,0,0,10"/>
       <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
@@ -267,6 +267,17 @@
           <ComboBox x:Name="ThemeComboBox" Width="120" SelectionChanged="ThemeComboBox_SelectionChanged" VerticalAlignment="Center"/>
           <TextBlock Text="(saved + applied immediately)" Foreground="{DynamicResource HintText}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
         </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+          <TextBlock Text="Custom colours:" VerticalAlignment="Center" Margin="12,0,6,0"/>
+          <Border x:Name="CustomAccentSwatch" Width="28" Height="22" CornerRadius="6" Background="{DynamicResource Accent}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,6,0" Cursor="Hand" ToolTip="Accent colour" MouseLeftButtonUp="CustomAccentSwatch_MouseLeftButtonUp"/>
+          <TextBlock x:Name="CustomAccentHex" Text="#5CC8FF" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
+          <Border x:Name="CustomPanelSwatch" Width="28" Height="22" CornerRadius="6" Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,6,0" Cursor="Hand" ToolTip="Panel background" MouseLeftButtonUp="CustomPanelSwatch_MouseLeftButtonUp"/>
+          <TextBlock x:Name="CustomPanelHex" Text="#1E2027" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
+          <Border x:Name="CustomToastSwatch" Width="28" Height="22" CornerRadius="6" Background="{DynamicResource CardGradTop}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,6,0" Cursor="Hand" ToolTip="Toast background" MouseLeftButtonUp="CustomToastSwatch_MouseLeftButtonUp"/>
+          <TextBlock x:Name="CustomToastHex" Text="#272931" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
+          <Button x:Name="PreviewToastBtn" Content="Preview Toast" Click="PreviewToastBtn_Click" MinWidth="100" ToolTip="Show a sample toast using your theme - always shows even if toasts are hidden"/>
+        </StackPanel>
+        <TextBlock Text="Click a swatch to pick its colour. Colours save to theme.json and apply live. Accent = highlights/caret, Panel = cards, Toast = toast background." Foreground="{DynamicResource HintText}" FontSize="10" Margin="12,2,0,0" TextWrapping="Wrap"/>
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
           <Button x:Name="CheckUpdateBtn" Content="Check for Updates" Click="CheckUpdateBtn_Click" MinWidth="120"/>
           <TextBlock x:Name="UpdateStatusText" Text="" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>

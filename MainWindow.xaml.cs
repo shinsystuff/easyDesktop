@@ -391,6 +391,7 @@ public partial class MainWindow : Window
         ThemeComboBox.ItemsSource = new[] { "Light", "Dark", "Custom" };
         ThemeComboBox.SelectedItem = ThemeService.Current.Name;
         ThemeComboBox.SelectionChanged += ThemeComboBox_SelectionChanged;
+        RefreshCustomSwatches();
 
         // Startup update check (non-blocking)
         Task.Run(async () =>
@@ -1288,11 +1289,11 @@ public partial class MainWindow : Window
             hint: hint ?? (body == null ? "Move these to Desktop 2 before you hide  ·  hover pauses" : "Hover pauses  ·  click × to dismiss"));
     }
 
-    private void ShowToast(ToastKind kind, string title, string body, List<string>? details = null, int? badgeCount = null, string? hint = null)
+    private void ShowToast(ToastKind kind, string title, string body, List<string>? details = null, int? badgeCount = null, string? hint = null, bool forceShow = false)
     {
         // Gate on the checkbox itself as the source of truth (the synced field
         // alone was stale for the whole session after an in-session toggle).
-        if (!_showToasts || ShowToastsBox.IsChecked != true) return;
+        if (!forceShow && (!_showToasts || ShowToastsBox.IsChecked != true)) return;
         try
         {
             // Replace same-kind toasts. Remove from the list BEFORE dismissing:
@@ -1394,6 +1395,7 @@ public partial class MainWindow : Window
             var s = SettingsStore.Load() ?? new AppSettings();
             s.Theme = selected;
             SettingsStore.Save(s);
+            RefreshCustomSwatches();
         }
     }
 
@@ -1441,5 +1443,100 @@ public partial class MainWindow : Window
     private void UpdateLaterBtn_Click(object sender, RoutedEventArgs e)
     {
         UpdatePopupPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void RefreshCustomSwatches()
+    {
+        var t = ThemeService.Current;
+        CustomAccentSwatch.Background = new System.Windows.Media.SolidColorBrush(t.Accent);
+        CustomAccentHex.Text = $"#{t.Accent.R:X2}{t.Accent.G:X2}{t.Accent.B:X2}";
+        CustomPanelSwatch.Background = new System.Windows.Media.SolidColorBrush(t.PanelBackground);
+        CustomPanelHex.Text = $"#{t.PanelBackground.R:X2}{t.PanelBackground.G:X2}{t.PanelBackground.B:X2}";
+        CustomToastSwatch.Background = new System.Windows.Media.SolidColorBrush(t.CardGradTop);
+        CustomToastHex.Text = $"#{t.CardGradTop.R:X2}{t.CardGradTop.G:X2}{t.CardGradTop.B:X2}";
+    }
+
+    private ThemeDefinition GetOrCreateCustom()
+    {
+        var cur = ThemeService.Current;
+        if (cur.Name == "Custom") return new ThemeDefinition
+        {
+            Name = "Custom",
+            WallTop = cur.WallTop, WallBottom = cur.WallBottom,
+            CardGradTop = cur.CardGradTop, CardGradBottom = cur.CardGradBottom,
+            TextPrimary = cur.TextPrimary, TextSecondary = cur.TextSecondary,
+            TextSecondaryStrong = cur.TextSecondaryStrong, TextMuted = cur.TextMuted,
+            HintText = cur.HintText, Accent = cur.Accent, SelectionBrush = cur.SelectionBrush,
+            DisabledText = cur.DisabledText, ErrorText = cur.ErrorText, CheckText = cur.CheckText,
+            CheckBoxCheckedBackground = cur.CheckBoxCheckedBackground, CheckBoxHoverBorder = cur.CheckBoxHoverBorder,
+            ButtonBackground = cur.ButtonBackground, ButtonBorder = cur.ButtonBorder,
+            ButtonHover = cur.ButtonHover, ButtonBorderHover = cur.ButtonBorderHover,
+            ButtonPressed = cur.ButtonPressed, TextBoxBackground = cur.TextBoxBackground,
+            TextBoxBorder = cur.TextBoxBorder, TextBoxFocusedBackground = cur.TextBoxFocusedBackground,
+            CheckBoxBoxBackground = cur.CheckBoxBoxBackground, CheckBoxBoxBorder = cur.CheckBoxBoxBorder,
+            ModeToggleCheckedBackground = cur.ModeToggleCheckedBackground,
+            ModeToggleCheckedForeground = cur.ModeToggleCheckedForeground,
+            ModeToggleHoverBackground = cur.ModeToggleHoverBackground,
+            PanelBackground = cur.PanelBackground, PanelBorder = cur.PanelBorder,
+            BindingBackground = cur.BindingBackground, BindingBorder = cur.BindingBorder,
+            SettingsPanelBackground = cur.SettingsPanelBackground, SettingsPanelBorder = cur.SettingsPanelBorder,
+            ToastBodyText = cur.ToastBodyText, DetailsBackground = cur.DetailsBackground,
+            ProgressTrack = cur.ProgressTrack, CloseButtonForeground = cur.CloseButtonForeground,
+            CloseButtonHoverBackground = cur.CloseButtonHoverBackground,
+            CloseButtonPressedBackground = cur.CloseButtonPressedBackground,
+            CloseButtonHoverForeground = cur.CloseButtonHoverForeground, CardBorder = cur.CardBorder,
+        };
+        return ThemeService.Load("Dark");
+    }
+
+    private void ApplyCustomPart(Action<ThemeDefinition> mutate, bool persist = true)
+    {
+        // Clone the current theme as Custom, mutate, apply live, and save.
+        var custom = GetOrCreateCustom();
+        mutate(custom);
+        custom.Name = "Custom";
+        ThemeService.Current = custom;
+        ThemeService.Apply(custom);
+        if (persist)
+        {
+            ThemeService.SaveCustom(custom);
+            var s = SettingsStore.Load() ?? new AppSettings();
+            s.Theme = "Custom";
+            SettingsStore.Save(s);
+        }
+        RefreshCustomSwatches();
+    }
+
+    private void PickAndApplySwatch(Func<System.Windows.Media.Color> getCurrent, Action<ThemeDefinition, System.Windows.Media.Color> set)
+    {
+        var cur = getCurrent();
+        using var dlg = new System.Windows.Forms.ColorDialog { Color = System.Drawing.Color.FromArgb(cur.A, cur.R, cur.G, cur.B), FullOpen = true };
+        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            var c = dlg.Color;
+            var m = System.Windows.Media.Color.FromArgb(c.A, c.R, c.G, c.B);
+            ApplyCustomPart(t => set(t, m));
+            // Keep the combo in sync so it shows Custom after a pick.
+            ThemeComboBox.SelectedItem = "Custom";
+        }
+    }
+
+    private void CustomAccentSwatch_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+        PickAndApplySwatch(() => ThemeService.Current.Accent, (t, c) => { t.Accent = c; t.TextBoxBorder = t.TextBoxBorder; });
+
+    private void CustomPanelSwatch_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+        PickAndApplySwatch(() => ThemeService.Current.PanelBackground, (t, c) => t.PanelBackground = c);
+
+    private void CustomToastSwatch_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+        PickAndApplySwatch(() => ThemeService.Current.CardGradTop, (t, c) => { t.CardGradTop = System.Windows.Media.Color.FromArgb(0xF2, c.R, c.G, c.B); t.CardGradBottom = System.Windows.Media.Color.FromArgb(0xF2, c.R, c.G, c.B); });
+
+    private void PreviewToastBtn_Click(object sender, RoutedEventArgs e)
+    {
+        // forceShow:true bypasses the "Show toasts" setting so the preview
+        // always appears, even when toasts are hidden app-wide.
+        ShowToast(ToastKind.Info, "Toast preview",
+            "This is what your toasts look like with the current theme. This preview always shows, even when toasts are hidden in Settings.",
+            hint: "Hover pauses  ·  click × to dismiss (preview bypasses Show toasts)",
+            forceShow: true);
     }
 }

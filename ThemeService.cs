@@ -188,6 +188,20 @@ public static class ThemeService
         catch { return Dark; }
     }
 
+    public static void SaveCustom(ThemeDefinition def)
+    {
+        try
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "easyDesktop");
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "theme.json");
+            File.WriteAllText(path, JsonSerializer.Serialize(def, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { }
+    }
+
     public static void Apply(ThemeDefinition def)
     {
         var r = Application.Current.Resources;
