@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Principal;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
@@ -89,14 +90,24 @@ public static class UpdateManager
             string currentExe = Environment.ProcessPath ?? "";
             if (string.IsNullOrEmpty(currentExe) || !File.Exists(currentExe)) return false;
 
+            // If the app is installed in Program Files, swapping the exe
+            // requires elevation. Instead of silently self-elevating a
+            // PowerShell helper (which fails UAC-cancel, blocks on the
+            // unsafe-verb dialog, or races the running process), download
+            // the *installer* so the user gets the standard Inno Setup flow.
+            bool isInProgramFiles = currentExe.Contains(@"Program Files", StringComparison.OrdinalIgnoreCase);
+            if (isInProgramFiles)
+            {
+                return await DownloadAndOpenInstallerAsync(assetUrl);
+            }
+
+            // Per-user install (e.g. AppData) — safe to swap in place.
             string tempExe = Path.Combine(Path.GetTempPath(), "easyDesktop.update.exe");
 
-            // Download new exe to temp
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
             var bytes = await client.GetByteArrayAsync(assetUrl);
             await File.WriteAllBytesAsync(tempExe, bytes);
 
-            // PowerShell: wait for THIS process to exit, replace exe, restart
             int pid = Environment.ProcessId;
             string psScript = $@"
 # Wait for the current app process ({pid}) to exit
@@ -114,21 +125,85 @@ Start-Process -FilePath '{currentExe.Replace("'", "''")}' -WindowStyle Normal
             string psFile = Path.Combine(Path.GetTempPath(), $"easyDesktop_update_{Guid.NewGuid():N}.ps1");
             await File.WriteAllTextAsync(psFile, psScript);
 
-            // Launch the updater and exit this app
-            Process.Start(new ProcessStartInfo
+            ProcessStartInfo psi = new ProcessStartInfo
             {
                 FileName = "powershell.exe",
                 Arguments = $"-ExecutionPolicy Bypass -WindowStyle Hidden -File \"{psFile}\"",
                 UseShellExecute = true,
                 CreateNoWindow = true,
-            });
+            };
 
+            Process.Start(psi);
             Application.Current.Shutdown();
             return true;
         }
         catch (Exception ex)
         {
             try { System.IO.File.AppendAllText(@"C:\tmp\vds.log", $"UPDATE FAILED: {ex}\n"); } catch { }
+            return false;
+        }
+    }
+
+    private static async Task<bool> DownloadAndOpenInstallerAsync(string assetUrl)
+    {
+        try
+        {
+            // assetUrl may be the raw exe (GitHub release asset) — for
+            // Program Files installs we need the Inno Setup installer.
+            // Detect: if the URL points to *_Install.exe we can use it
+            // directly; otherwise try to find the installer asset from
+            // the latest-release JSON. Fall back to opening the release
+            // page so the user isn't stranded.
+            string installerUrl = assetUrl;
+
+            if (!assetUrl.Contains("Install", StringComparison.OrdinalIgnoreCase))
+            {
+                var info = await CheckAsync();
+                if (info?.AssetUrl != null && info.AssetUrl.Length > 0)
+                {
+                    installerUrl = info.AssetUrl;
+                }
+                else
+                {
+                    // Couldn't locate an installer asset — open the release
+                    // page so the user isn't stranded.
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "https://github.com/shinsystuff/easyDesktop/releases/latest",
+                        UseShellExecute = true
+                    });
+                    Application.Current.Shutdown();
+                    return true;
+                }
+            }
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "easyDesktop_update");
+            Directory.CreateDirectory(tempDir);
+            string tempInstaller = Path.Combine(tempDir, "easyDesktop_Install.exe");
+
+            // Remove any stale partial download from a previous attempt.
+            if (File.Exists(tempInstaller))
+            {
+                try { File.Delete(tempInstaller); } catch { }
+            }
+
+            using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
+            var bytes = await client.GetByteArrayAsync(installerUrl);
+            await File.WriteAllBytesAsync(tempInstaller, bytes);
+
+            // Launch installer elevated (Inno Setup will prompt UAC itself).
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = tempInstaller,
+                UseShellExecute = true,
+                Verb = "runas"
+            });
+            Application.Current.Shutdown();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            try { System.IO.File.AppendAllText(@"C:\tmp\vds.log", $"INSTALLER DOWNLOAD FAILED: {ex}\n"); } catch { }
             return false;
         }
     }
