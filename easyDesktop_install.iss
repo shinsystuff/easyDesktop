@@ -13,8 +13,8 @@ OutputBaseFilename=easyDesktop_Install
 Source: "publish\easyDesktop.exe"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
 
 [Icons]
-Name: "{programs}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"
-Name: "{desktop}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"
+Name: "{commonprograms}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"
+Name: "{commondesktop}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"
 
 [UninstallDelete]
 Type: files; Name: "{pf}\easyDesktop\easyDesktop.exe"
