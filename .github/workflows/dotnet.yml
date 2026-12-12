@@ -22,16 +22,16 @@ jobs:
         dotnet-version: '10.0'
 
     - name: Restore dependencies
-      run: dotnet restore VirtualDesktopSwitcher.csproj -r win-x86
+      run: dotnet restore VirtualDesktopSwitcher.csproj -r win-x64
 
     - name: Build
-      run: dotnet build VirtualDesktopSwitcher.csproj -c Release -r win-x86 --no-restore
+      run: dotnet build VirtualDesktopSwitcher.csproj -c Release -r win-x64 --no-restore
 
     # NOTE: no working-directory override. The repo root IS the project
     # directory in the runner (D:\a\easyDesktop\easyDesktop), so any
     # "easyDesktop" subfolder makes pwsh fail with "directory name is invalid".
     - name: Publish .exe
-      run: dotnet publish VirtualDesktopSwitcher.csproj -c Release -r win-x86 --self-contained false -p:PublishSingleFile=true --no-restore -o publish
+      run: dotnet publish VirtualDesktopSwitcher.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true --no-restore -o publish
 
     # windows-latest has no Inno Setup by default -- install it first.
     - name: Install Inno Setup
