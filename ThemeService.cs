@@ -103,13 +103,13 @@ public static class ThemeService
         SettingsPanelBackground = Color.FromRgb(0x21, 0x1E, 0x17),
         SettingsPanelBorder = Color.FromRgb(0x3A, 0x35, 0x24),
         ToastBodyText = Color.FromRgb(0xB9, 0xBE, 0xC9),
-        DetailsBackground = Color.FromArgb(0xFF, 0x14, 0x1F, 0xFF),
-        ProgressTrack = Color.FromArgb(0xFF, 0x1F, 0x1F, 0xFF),
+        DetailsBackground = Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF),
+        ProgressTrack = Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF),
         CloseButtonForeground = Color.FromRgb(0x9B, 0xA1, 0xAF),
         CloseButtonHoverBackground = Color.FromArgb(0xFF, 0x26, 0xFF, 0xFF),
         CloseButtonPressedBackground = Color.FromArgb(0xFF, 0x3D, 0xFF, 0xFF),
         CloseButtonHoverForeground = Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF),
-        CardBorder = Color.FromArgb(0xFF, 0x2B, 0xFF, 0xFF),
+        CardBorder = Color.FromRgb(0x2B, 0x2F, 0x3A),
     };
 
     private static readonly ThemeDefinition Light = new()
@@ -151,13 +151,13 @@ public static class ThemeService
         SettingsPanelBackground = Color.FromRgb(0xFF, 0xFD, 0xF5),
         SettingsPanelBorder = Color.FromRgb(0xE8, 0xDC, 0xC0),
         ToastBodyText = Color.FromRgb(0x4A, 0x4E, 0x57),
-        DetailsBackground = Color.FromArgb(0xFF, 0x14, 0x1F, 0xFF),
-        ProgressTrack = Color.FromArgb(0xFF, 0x1F, 0x1F, 0xFF),
+        DetailsBackground = Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF),
+        ProgressTrack = Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF),
         CloseButtonForeground = Color.FromRgb(0x4A, 0x4E, 0x57),
         CloseButtonHoverBackground = Color.FromArgb(0xFF, 0x26, 0xFF, 0xFF),
         CloseButtonPressedBackground = Color.FromArgb(0xFF, 0x3D, 0xFF, 0xFF),
         CloseButtonHoverForeground = Color.FromArgb(0xFF, 0x1A, 0x1B, 0x20),
-        CardBorder = Color.FromArgb(0xFF, 0x2B, 0xFF, 0xFF),
+        CardBorder = Color.FromRgb(0xD0, 0xD3, 0xDA),
     };
 
     public static ThemeDefinition Current { get; set; } = Dark;
