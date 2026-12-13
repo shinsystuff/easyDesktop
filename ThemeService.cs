@@ -209,6 +209,8 @@ public static class ThemeService
         r["WallBottom"] = def.WallBottom;
         r["CardGradTop"] = def.CardGradTop;
         r["CardGradBottom"] = def.CardGradBottom;
+        r["CardGradTopBrush"] = new SolidColorBrush(def.CardGradTop);
+        r["CardGradBottomBrush"] = new SolidColorBrush(def.CardGradBottom);
         r["TextPrimary"] = new SolidColorBrush(def.TextPrimary);
         r["TextSecondary"] = new SolidColorBrush(def.TextSecondary);
         r["TextSecondaryStrong"] = new SolidColorBrush(def.TextSecondaryStrong);

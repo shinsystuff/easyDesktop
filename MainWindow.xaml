@@ -273,7 +273,7 @@
           <TextBlock x:Name="CustomAccentHex" Text="#5CC8FF" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
           <Border x:Name="CustomPanelSwatch" Width="28" Height="22" CornerRadius="6" Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,6,0" Cursor="Hand" ToolTip="Panel background" MouseLeftButtonUp="CustomPanelSwatch_MouseLeftButtonUp"/>
           <TextBlock x:Name="CustomPanelHex" Text="#1E2027" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
-          <Border x:Name="CustomToastSwatch" Width="28" Height="22" CornerRadius="6" Background="{DynamicResource CardGradTop}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,6,0" Cursor="Hand" ToolTip="Toast background" MouseLeftButtonUp="CustomToastSwatch_MouseLeftButtonUp"/>
+          <Border x:Name="CustomToastSwatch" Width="28" Height="22" CornerRadius="6" Background="{DynamicResource CardGradTopBrush}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,6,0" Cursor="Hand" ToolTip="Toast background" MouseLeftButtonUp="CustomToastSwatch_MouseLeftButtonUp"/>
           <TextBlock x:Name="CustomToastHex" Text="#272931" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
           <Button x:Name="PreviewToastBtn" Content="Preview Toast" Click="PreviewToastBtn_Click" MinWidth="100" ToolTip="Show a sample toast using your theme - always shows even if toasts are hidden"/>
         </StackPanel>
