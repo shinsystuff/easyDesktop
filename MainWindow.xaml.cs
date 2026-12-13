@@ -1486,8 +1486,8 @@ public partial class MainWindow : Window
         // Sync the combo to show the custom variant currently in use
         ThemeComboBox.SelectedItem = custom.Name switch
         {
-            "CustomDark" => "Custom Dark",
-            "CustomLight" => "Custom Light",
+            "Custom Dark" => "Custom Dark",
+            "Custom Light" => "Custom Light",
             _ => "Custom Dark",
         };
     }
@@ -1497,11 +1497,11 @@ public partial class MainWindow : Window
         // If a custom variant is already selected in the combo, reuse that name.
         if (ThemeComboBox?.SelectedItem is string s)
         {
-            if (s == "Custom Dark") return "CustomDark";
-            if (s == "Custom Light") return "CustomLight";
+            if (s == "Custom Dark") return "Custom Dark";
+            if (s == "Custom Light") return "Custom Light";
         }
         // Otherwise derive the name from the current theme's base (Dark vs Light).
-        return ThemeService.Current.Name == "Light" ? "CustomLight" : "CustomDark";
+        return ThemeService.Current.Name == "Light" ? "Custom Light" : "Custom Dark";
     }
 
     private void PickAndApplySwatch(Func<System.Windows.Media.Color> getCurrent, Action<ThemeDefinition, System.Windows.Media.Color> set)

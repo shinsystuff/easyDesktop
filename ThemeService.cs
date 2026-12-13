@@ -164,14 +164,16 @@ public static class ThemeService
 
     public static ThemeDefinition Load(string name)
     {
-        switch (name)
+        // Normalize: strip spaces so "Custom Dark" / "Custom Light" map to "CustomDark"/"CustomLight"
+        var normalized = name?.Replace(" ", "") ?? "";
+        switch (normalized)
         {
             case "Light": return Light;
             case "Dark": return Dark;
             case "Custom": return LoadCustom();
             case "CustomDark":
             case "CustomLight":
-                return LoadCustomVariant(name);
+                return LoadCustomVariant(normalized);
             default: return Dark;
         }
     }
@@ -185,15 +187,15 @@ public static class ThemeService
 
     private static ThemeDefinition LoadCustomVariant(string name)
     {
-        // "CustomDark" / "CustomLight" load the custom theme.json, or fall back
-        // to the matching base (Dark for CustomDark, Light for CustomLight).
+        // "Custom Dark" / "Custom Light" load the custom theme.json, or fall back
+        // to the matching base (Dark for Custom Dark, Light for Custom Light).
         var custom = TryLoadCustom();
         if (custom != null)
         {
             custom.Name = name;
             return custom;
         }
-        var baseDef = name == "CustomLight" ? Light : Dark;
+        var baseDef = name == "Custom Light" ? Light : Dark;
         var clone = Clone(baseDef);
         clone.Name = name;
         return clone;
