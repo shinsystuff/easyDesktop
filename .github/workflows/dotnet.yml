@@ -31,7 +31,7 @@ jobs:
     # directory in the runner (D:\a\easyDesktop\easyDesktop), so any
     # "easyDesktop" subfolder makes pwsh fail with "directory name is invalid".
     - name: Publish .exe
-      run: dotnet publish VirtualDesktopSwitcher.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true --no-restore -o publish
+      run: dotnet publish VirtualDesktopSwitcher.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:Version=2.1.${{ github.run_number }} --no-restore -o publish
 
     # windows-latest has no Inno Setup by default -- install it first.
     - name: Install Inno Setup

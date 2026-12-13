@@ -87,17 +87,19 @@ public static class UpdateManager
 
     public static bool IsNewer(string current, string latest)
     {
+        // Assembly "Version" is stamped by CI to the release tag (e.g. 2.1.23).
+        // Local/dev builds keep the fixed csproj stamp (2.1.0, Build=0) which we
+        // can't trust as a real build number. Compare Major.Minor strictly; only
+        // use the build segment when the current build is non-zero (i.e. stamped),
+        // so an unstamped 2.1.0 install doesn't endlessly nag about 2.1.23.
         if (string.IsNullOrEmpty(current) || string.IsNullOrEmpty(latest)) return false;
-        var c = Version.Parse(current).ToString().Split('.').Select(int.Parse).ToArray();
-        var l = Version.Parse(latest).ToString().Split('.').Select(int.Parse).ToArray();
-        int n = Math.Max(c.Length, l.Length);
-        for (int i = 0; i < n; i++)
-        {
-            int cv = i < c.Length ? c[i] : 0;
-            int lv = i < l.Length ? l[i] : 0;
-            if (lv != cv) return lv > cv;
-        }
-        return false;
+        if (!Version.TryParse(current, out var cv) || !Version.TryParse(latest, out var lv)) return false;
+
+        if (lv.Major != cv.Major) return lv.Major > cv.Major;
+        if (lv.Minor != cv.Minor) return lv.Minor > cv.Minor;
+        // Same major.minor: only the build segment matters, and only if the
+        // running build was actually stamped (non-zero).
+        return cv.Build != 0 && lv.Build > cv.Build;
     }
 
     public static async Task<bool> DownloadAndInstallAsync(string assetUrl)

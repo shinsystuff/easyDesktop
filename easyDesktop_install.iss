@@ -21,6 +21,7 @@ OutputBaseFilename=easyDesktop_Install
 Source: "publish\easyDesktop.exe"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
 Source: "publish\easyDesktop.pdb"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
 Source: "publish\assets\animatedintro.mp4"; DestDir: "{pf}\easyDesktop\assets"; Flags: ignoreversion
+Source: "publish\assets\animatedintro.gif"; DestDir: "{pf}\easyDesktop\assets"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"; Tasks: startmenuicon

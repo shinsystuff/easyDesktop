@@ -20,6 +20,9 @@
                   Stretch="UniformToFill"
                   MediaEnded="IntroMedia_MediaEnded"
                   MediaFailed="IntroMedia_MediaFailed"/>
+    <Image x:Name="IntroImage"
+           Stretch="UniformToFill"
+           Visibility="Collapsed"/>
     <Border Background="#000000" Opacity="0.15"/>
   </Grid>
 </Window>

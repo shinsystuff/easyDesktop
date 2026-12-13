@@ -26,7 +26,7 @@ public partial class App : Application
         }
 
         base.OnStartup(e);
-        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        ShutdownMode = ShutdownMode.OnLastWindowClose;
 
         // Load theme from settings
         var settings = SettingsStore.Load();
@@ -52,16 +52,20 @@ public partial class App : Application
             foreach (var p in processes)
             {
                 if (p.Id == System.Diagnostics.Process.GetCurrentProcess().Id) continue;
-                if (!p.HasExited)
+                if (p.HasExited) continue;
+                var hWnd = p.MainWindowHandle;
+                if (hWnd != IntPtr.Zero && hWnd.ToInt64() > 0)
                 {
-                    var hWnd = p.MainWindowHandle;
-                    if (hWnd != IntPtr.Zero && hWnd.ToInt64() > 0)
-                    {
-                        NativeMethods.ShowWindow(hWnd, 9); // SW_RESTORE
-                        NativeMethods.SetForegroundWindow(hWnd);
-                    }
-                    break;
+                    NativeMethods.ShowWindow(hWnd, 9); // SW_RESTORE
+                    NativeMethods.SetForegroundWindow(hWnd);
                 }
+                else
+                {
+                    // Stale windowless instance (e.g. earlier build that
+                    // never shut down). Kill it so this launch can proceed.
+                    try { p.Kill(); } catch { }
+                }
+                break;
             }
         }
         catch { }
