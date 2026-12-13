@@ -6,16 +6,19 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>easyDesktop</AssemblyName>
     <RootNamespace>easyDesktop</RootNamespace>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>false</SelfContained>
-    <ApplicationIcon>assets\newLogo.ico</ApplicationIcon>
+    <ApplicationIcon>assets\transparentlogo.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <!-- UI Automation: reads browser tab titles so only the matching tab gets closed -->
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+    <Content Include="assets\animatedintro.mp4">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 </Project>

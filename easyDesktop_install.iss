@@ -1,7 +1,7 @@
 [Setup]
 AppId={{1A2B3C4D-5E6F-7A8B-9C0D-1E2F3A4B5C6D}}
 AppName=easyDesktop
-AppVersion=2.0.0
+AppVersion=2.1.0
 AppPublisher=easyDesktop
 AppSupportURL=https://github.com/shinsystuff/easyDesktop
 DefaultDirName={pf}\easyDesktop
@@ -9,6 +9,7 @@ DefaultGroupName=easyDesktop
 Uninstallable=yes
 UninstallDisplayName=easyDesktop
 UninstallDisplayIcon={pf}\easyDesktop\easyDesktop.exe
+SetupIconFile=assets\transparentlogo.ico
 Compression=lzma
 SolidCompression=yes
 PrivilegesRequired=admin
@@ -19,6 +20,7 @@ OutputBaseFilename=easyDesktop_Install
 [Files]
 Source: "publish\easyDesktop.exe"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
 Source: "publish\easyDesktop.pdb"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
+Source: "publish\assets\animatedintro.mp4"; DestDir: "{pf}\easyDesktop\assets"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"; Tasks: startmenuicon

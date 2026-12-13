@@ -33,6 +33,15 @@ public partial class App : Application
         string themeName = settings?.Theme ?? "Dark";
         ThemeService.Current = ThemeService.Load(themeName);
         ThemeService.Apply(ThemeService.Current);
+
+        // Animated intro -> then fade into the main app.
+        var intro = new IntroWindow();
+        intro.Closed += (_, _) =>
+        {
+            var main = new MainWindow();
+            main.Show();
+        };
+        intro.Show();
     }
 
     private static void ActivateExistingInstance()

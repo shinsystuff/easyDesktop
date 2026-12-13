@@ -373,22 +373,13 @@ public partial class MainWindow : Window
                 FinishCapture(_capturingBox, _capturingVm);
         };
 
-        // Kill-switch: GitHub-maintained killswitch.json can force old versions
-        // to exit on startup (no rebuild needed). Check before anything runs.
-        try
-        {
-            var ks = UpdateManager.CheckKillSwitchAsync().GetAwaiter().GetResult();
-            if (ks.Blocked)
-            {
-                MessageBox.Show(ks.Message, "easyDesktop — update required",
-                    MessageBoxButton.OK, MessageBoxImage.Stop);
-                Application.Current.Shutdown();
-                return;
-            }
-        }
-        catch { /* offline / network error -> never block the user */ }
-
         Closed += (_, _) =>
+        {
+            SaveSettings();
+            _studyTimer.Stop();
+            _studyDesktopTimer.Stop();
+            _hotkey.Dispose();
+        };
 
         LoadSettingsApply();
         _hotkey.Start(SetStatus, OnDesktopChanged);

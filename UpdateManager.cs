@@ -17,41 +17,11 @@ public static class UpdateManager
     private static readonly HttpClient _http = new HttpClient();
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
-    // Hard kill-switch. On every startup the app fetches
-    //   https://raw.githubusercontent.com/shinsystuff/easyDesktop/main/killswitch.json
-    // Format: { "minVersion": "2.0.0", "message": "Please update..." }
-    // If the running version is below minVersion, the app shows the message
-    // and exits. Edit this file on GitHub (no rebuild needed) to force updates.
-    private const string KillSwitchUrl =
-        "https://raw.githubusercontent.com/shinsystuff/easyDesktop/main/killswitch.json";
-
-    public static async Task<(bool Blocked, string Message)> CheckKillSwitchAsync()
-    {
-        try
-        {
-            string json = await _http.GetStringAsync(KillSwitchUrl);
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            if (!root.TryGetProperty("minVersion", out var mv)) return (false, "");
-            string min = mv.GetString() ?? "";
-            if (string.IsNullOrEmpty(min)) return (false, "");
-            if (IsNewer(min, CurrentVersion)) // running version < minimum
-            {
-                string msg = root.TryGetProperty("message", out var m)
-                    ? m.GetString() ?? "This version is no longer supported. Please update."
-                    : "This version is no longer supported. Please update.";
-                return (true, msg);
-            }
-        }
-        catch { /* offline / 404 / parse error -> never block */ }
-        return (false, "");
-    }
-
     static UpdateManager()
     {
         _http.Timeout = Timeout;
         // GitHub API rejects requests without a User-Agent header (403).
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("easyDesktop/2.0.0");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("easyDesktop/2.1.0");
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
     }
 
@@ -62,12 +32,12 @@ public static class UpdateManager
             try
             {
                 var v = typeof(UpdateManager).Assembly.GetName().Version;
-                if (v == null) return "2.0.0";
+                if (v == null)                 return "2.1.0";
                 // AssemblyVersion is Major.Minor.Build.Revision — trim trailing .0 parts beyond 3 segments
                 var parts = new[] { v.Major, v.Minor, v.Build, v.Revision };
                 return string.Join(".", parts.TakeWhile((p, i) => i < 3 || p != 0));
             }
-            catch { return "2.0.0"; }
+            catch {                 return "2.1.0"; }
         }
     }
 
