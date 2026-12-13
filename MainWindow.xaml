@@ -144,8 +144,122 @@
       <Setter Property="Background" Value="{DynamicResource PanelBackground}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}"/>
-      <Setter Property="Padding" Value="4,2"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="8,4"/>
       <Setter Property="Margin" Value="2"/>
+      <Setter Property="MaxDropDownHeight" Value="180"/>
+      <Setter Property="ItemContainerStyle">
+        <Setter.Value>
+          <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                  <Border x:Name="Border"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="8"
+                          SnapsToDevicePixels="True">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Border" Property="Background" Value="{DynamicResource ButtonHover}"/>
+                    </Trigger>
+                    <Trigger Property="IsSelected" Value="True">
+                      <Setter TargetName="Border" Property="Background" Value="{DynamicResource Accent}"/>
+                      <Setter Property="Foreground" Value="{DynamicResource CheckText}"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                      <Setter Property="Foreground" Value="{DynamicResource DisabledText}"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <ToggleButton Name="toggleButton"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Foreground="{TemplateBinding Foreground}"
+                            IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                            ClickMode="Press"
+                            Focusable="False">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Chrome"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="10">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="20"/>
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter Name="Presenter"
+                                          Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Center"
+                                          Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}"
+                                          ContentTemplate="{Binding SelectionBoxItemTemplate, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}"
+                                          ContentTemplateSelector="{Binding ItemTemplateSelector, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}"
+                                          ContentStringFormat="{Binding SelectionBoxItemStringFormat, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}"/>
+                        <Path Name="Arrow"
+                              Grid.Column="1"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Data="M 0 0 L 4 4 L 8 0 Z"
+                              Fill="{TemplateBinding Foreground}"/>
+                      </Grid>
+                    </Border>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <Popup Name="Popup"
+                     Placement="Bottom"
+                     IsOpen="{TemplateBinding IsDropDownOpen}"
+                     AllowsTransparency="True"
+                     PopupAnimation="Slide">
+                <Border Name="DropDownBorder"
+                        Background="{DynamicResource PanelBackground}"
+                        BorderBrush="{DynamicResource PanelBorder}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                  <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled"
+                                MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                    <ItemsPresenter Name="ItemsPresenter"/>
+                  </ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsDropDownOpen" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+        </Trigger>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderHover}"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
   </Window.Resources>
   <Grid Margin="16">
@@ -158,7 +272,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0" Orientation="Vertical">
-      <TextBlock Text="easyDesktop v1.1.0" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+      <TextBlock Text="easyDesktop v2.0.0" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
       <TextBlock x:Name="StatusText" Text="Hook starting…" Foreground="{DynamicResource Accent}" Margin="0,0,0,4"/>
       <TextBlock x:Name="DesktopText" Text="Desktop: 1 / 2" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" Margin="0,0,0,10"/>
       <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
@@ -289,7 +403,7 @@
           <TextBlock x:Name="CustomModeToggleHoverHex" Text="#3A3E4A" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
           <Button x:Name="PreviewToastBtn" Content="Preview Toast" Click="PreviewToastBtn_Click" MinWidth="100" ToolTip="Show a sample toast using your theme - always shows even if toasts are hidden"/>
         </StackPanel>
-        <TextBlock Text="Click a swatch to pick its colour. Colours save to theme.json and apply live. Accent = highlights/caret, Panel = cards, Toast = toast background, ModeToggle = study/gaming toggle." Foreground="{DynamicResource HintText}" FontSize="10" Margin="12,2,0,0" TextWrapping="Wrap"/>
+        <TextBlock Text="Click a swatch to pick its colour. Colours save to theme.json and apply live. Accent = buttons/highlights/caret, Panel = card &amp; dropdown backgrounds, Toast = notification card background, ModeToggle = gaming/study switch backgrounds." Foreground="{DynamicResource HintText}" FontSize="10" Margin="12,2,0,0" TextWrapping="Wrap"/>
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
           <Button x:Name="CheckUpdateBtn" Content="Check for Updates" Click="CheckUpdateBtn_Click" MinWidth="120"/>
           <TextBlock x:Name="UpdateStatusText" Text="" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>

@@ -1,7 +1,7 @@
 [Setup]
 AppId={{1A2B3C4D-5E6F-7A8B-9C0D-1E2F3A4B5C6D}}
 AppName=easyDesktop
-AppVersion=1.1.19
+AppVersion=2.0.0
 AppPublisher=easyDesktop
 AppSupportURL=https://github.com/shinsystuff/easyDesktop
 DefaultDirName={pf}\easyDesktop
@@ -21,11 +21,12 @@ Source: "publish\easyDesktop.exe"; DestDir: "{pf}\easyDesktop"; Flags: ignorever
 Source: "publish\easyDesktop.pdb"; DestDir: "{pf}\easyDesktop"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"
-Name: "{autodesktop}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"
+Name: "{autoprograms}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"; Tasks: startmenuicon
+Name: "{autodesktop}\easyDesktop"; Filename: "{pf}\easyDesktop\easyDesktop.exe"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+Name: "startmenuicon"; Description: "Create a Start Menu shortcut (appears in Windows Search)"; GroupDescription: "Additional shortcuts:"
 
 [Run]
 Filename: "{pf}\easyDesktop\easyDesktop.exe"; Description: "Launch easyDesktop"; Flags: nowait postinstall skipifsilent unchecked
