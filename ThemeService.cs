@@ -93,9 +93,9 @@ public static class ThemeService
         TextBoxFocusedBackground = Color.FromRgb(0x1B, 0x1D, 0x24),
         CheckBoxBoxBackground = Color.FromRgb(0x15, 0x16, 0x1B),
         CheckBoxBoxBorder = Color.FromRgb(0x4A, 0x4F, 0x61),
-        ModeToggleCheckedBackground = Color.FromRgb(0xE8, 0xEA, 0xF0),
-        ModeToggleCheckedForeground = Color.FromRgb(0x17, 0x18, 0x1D),
-        ModeToggleHoverBackground = Color.FromArgb(0xFF, 0x1F, 0x1F, 0xFF),
+        ModeToggleCheckedBackground = Color.FromRgb(0x2A, 0x2D, 0x36),
+        ModeToggleCheckedForeground = Color.FromRgb(0xE8, 0xEA, 0xF0),
+        ModeToggleHoverBackground = Color.FromArgb(0xFF, 0x3A, 0x3E, 0x4A),
         PanelBackground = Color.FromRgb(0x1E, 0x20, 0x27),
         PanelBorder = Color.FromRgb(0x2E, 0x31, 0x38),
         BindingBackground = Color.FromRgb(0x26, 0x28, 0x2F),
@@ -164,28 +164,104 @@ public static class ThemeService
 
     public static ThemeDefinition Load(string name)
     {
-        return name switch
+        switch (name)
         {
-            "Light" => Light,
-            "Custom" => LoadCustom(),
-            _ => Dark,
-        };
+            case "Light": return Light;
+            case "Dark": return Dark;
+            case "Custom": return LoadCustom();
+            case "CustomDark":
+            case "CustomLight":
+                return LoadCustomVariant(name);
+            default: return Dark;
+        }
     }
 
     private static ThemeDefinition LoadCustom()
+    {
+        var custom = TryLoadCustom();
+        if (custom != null) return custom;
+        return Dark;
+    }
+
+    private static ThemeDefinition LoadCustomVariant(string name)
+    {
+        // "CustomDark" / "CustomLight" load the custom theme.json, or fall back
+        // to the matching base (Dark for CustomDark, Light for CustomLight).
+        var custom = TryLoadCustom();
+        if (custom != null)
+        {
+            custom.Name = name;
+            return custom;
+        }
+        var baseDef = name == "CustomLight" ? Light : Dark;
+        var clone = Clone(baseDef);
+        clone.Name = name;
+        return clone;
+    }
+
+    private static ThemeDefinition? TryLoadCustom()
     {
         try
         {
             string path = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "easyDesktop", "theme.json");
-            if (!File.Exists(path)) return Dark;
+            if (!File.Exists(path)) return null;
             string json = File.ReadAllText(path);
             var t = JsonSerializer.Deserialize<ThemeDefinition>(json);
-            if (t == null) return Dark;
-            return t;
+            return t ?? null;
         }
-        catch { return Dark; }
+        catch { return null; }
+    }
+
+    public static ThemeDefinition Clone(ThemeDefinition src)
+    {
+        var copy = new ThemeDefinition();
+        copy.Name = src.Name;
+        copy.WallTop = src.WallTop;
+        copy.WallBottom = src.WallBottom;
+        copy.CardGradTop = src.CardGradTop;
+        copy.CardGradBottom = src.CardGradBottom;
+        copy.TextPrimary = src.TextPrimary;
+        copy.TextSecondary = src.TextSecondary;
+        copy.TextSecondaryStrong = src.TextSecondaryStrong;
+        copy.TextMuted = src.TextMuted;
+        copy.HintText = src.HintText;
+        copy.Accent = src.Accent;
+        copy.SelectionBrush = src.SelectionBrush;
+        copy.DisabledText = src.DisabledText;
+        copy.ErrorText = src.ErrorText;
+        copy.CheckText = src.CheckText;
+        copy.CheckBoxCheckedBackground = src.CheckBoxCheckedBackground;
+        copy.CheckBoxHoverBorder = src.CheckBoxHoverBorder;
+        copy.ButtonBackground = src.ButtonBackground;
+        copy.ButtonBorder = src.ButtonBorder;
+        copy.ButtonHover = src.ButtonHover;
+        copy.ButtonBorderHover = src.ButtonBorderHover;
+        copy.ButtonPressed = src.ButtonPressed;
+        copy.TextBoxBackground = src.TextBoxBackground;
+        copy.TextBoxBorder = src.TextBoxBorder;
+        copy.TextBoxFocusedBackground = src.TextBoxFocusedBackground;
+        copy.CheckBoxBoxBackground = src.CheckBoxBoxBackground;
+        copy.CheckBoxBoxBorder = src.CheckBoxBoxBorder;
+        copy.ModeToggleCheckedBackground = src.ModeToggleCheckedBackground;
+        copy.ModeToggleCheckedForeground = src.ModeToggleCheckedForeground;
+        copy.ModeToggleHoverBackground = src.ModeToggleHoverBackground;
+        copy.PanelBackground = src.PanelBackground;
+        copy.PanelBorder = src.PanelBorder;
+        copy.BindingBackground = src.BindingBackground;
+        copy.BindingBorder = src.BindingBorder;
+        copy.SettingsPanelBackground = src.SettingsPanelBackground;
+        copy.SettingsPanelBorder = src.SettingsPanelBorder;
+        copy.ToastBodyText = src.ToastBodyText;
+        copy.DetailsBackground = src.DetailsBackground;
+        copy.ProgressTrack = src.ProgressTrack;
+        copy.CloseButtonForeground = src.CloseButtonForeground;
+        copy.CloseButtonHoverBackground = src.CloseButtonHoverBackground;
+        copy.CloseButtonPressedBackground = src.CloseButtonPressedBackground;
+        copy.CloseButtonHoverForeground = src.CloseButtonHoverForeground;
+        copy.CardBorder = src.CardBorder;
+        return copy;
     }
 
     public static void SaveCustom(ThemeDefinition def)

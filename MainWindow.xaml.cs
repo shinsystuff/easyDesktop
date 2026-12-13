@@ -388,8 +388,10 @@ public partial class MainWindow : Window
             EnterGamingMode(announce: false);
 
         // Theme combo box setup
-        ThemeComboBox.ItemsSource = new[] { "Light", "Dark", "Custom" };
-        ThemeComboBox.SelectedItem = ThemeService.Current.Name;
+        ThemeComboBox.ItemsSource = new[] { "Light", "Dark", "Custom Dark", "Custom Light" };
+        string selectedName = ThemeService.Current.Name;
+        if (selectedName == "Custom") selectedName = "Custom Dark";
+        ThemeComboBox.SelectedItem = selectedName;
         ThemeComboBox.SelectionChanged += ThemeComboBox_SelectionChanged;
         RefreshCustomSwatches();
 
@@ -1398,7 +1400,6 @@ public partial class MainWindow : Window
             RefreshCustomSwatches();
         }
     }
-
     private async void CheckUpdateBtn_Click(object sender, RoutedEventArgs e)
     {
         var info = await UpdateManager.CheckAsync();
@@ -1454,39 +1455,16 @@ public partial class MainWindow : Window
         CustomPanelHex.Text = $"#{t.PanelBackground.R:X2}{t.PanelBackground.G:X2}{t.PanelBackground.B:X2}";
         CustomToastSwatch.Background = new System.Windows.Media.SolidColorBrush(t.CardGradTop);
         CustomToastHex.Text = $"#{t.CardGradTop.R:X2}{t.CardGradTop.G:X2}{t.CardGradTop.B:X2}";
+        CustomModeToggleCheckedSwatch.Background = new System.Windows.Media.SolidColorBrush(t.ModeToggleCheckedBackground);
+        CustomModeToggleCheckedHex.Text = $"#{t.ModeToggleCheckedBackground.R:X2}{t.ModeToggleCheckedBackground.G:X2}{t.ModeToggleCheckedBackground.B:X2}";
+        CustomModeToggleHoverSwatch.Background = new System.Windows.Media.SolidColorBrush(t.ModeToggleHoverBackground);
+        CustomModeToggleHoverHex.Text = $"#{t.ModeToggleHoverBackground.R:X2}{t.ModeToggleHoverBackground.G:X2}{t.ModeToggleHoverBackground.B:X2}";
     }
 
     private ThemeDefinition GetOrCreateCustom()
     {
-        var cur = ThemeService.Current;
-        if (cur.Name == "Custom") return new ThemeDefinition
-        {
-            Name = "Custom",
-            WallTop = cur.WallTop, WallBottom = cur.WallBottom,
-            CardGradTop = cur.CardGradTop, CardGradBottom = cur.CardGradBottom,
-            TextPrimary = cur.TextPrimary, TextSecondary = cur.TextSecondary,
-            TextSecondaryStrong = cur.TextSecondaryStrong, TextMuted = cur.TextMuted,
-            HintText = cur.HintText, Accent = cur.Accent, SelectionBrush = cur.SelectionBrush,
-            DisabledText = cur.DisabledText, ErrorText = cur.ErrorText, CheckText = cur.CheckText,
-            CheckBoxCheckedBackground = cur.CheckBoxCheckedBackground, CheckBoxHoverBorder = cur.CheckBoxHoverBorder,
-            ButtonBackground = cur.ButtonBackground, ButtonBorder = cur.ButtonBorder,
-            ButtonHover = cur.ButtonHover, ButtonBorderHover = cur.ButtonBorderHover,
-            ButtonPressed = cur.ButtonPressed, TextBoxBackground = cur.TextBoxBackground,
-            TextBoxBorder = cur.TextBoxBorder, TextBoxFocusedBackground = cur.TextBoxFocusedBackground,
-            CheckBoxBoxBackground = cur.CheckBoxBoxBackground, CheckBoxBoxBorder = cur.CheckBoxBoxBorder,
-            ModeToggleCheckedBackground = cur.ModeToggleCheckedBackground,
-            ModeToggleCheckedForeground = cur.ModeToggleCheckedForeground,
-            ModeToggleHoverBackground = cur.ModeToggleHoverBackground,
-            PanelBackground = cur.PanelBackground, PanelBorder = cur.PanelBorder,
-            BindingBackground = cur.BindingBackground, BindingBorder = cur.BindingBorder,
-            SettingsPanelBackground = cur.SettingsPanelBackground, SettingsPanelBorder = cur.SettingsPanelBorder,
-            ToastBodyText = cur.ToastBodyText, DetailsBackground = cur.DetailsBackground,
-            ProgressTrack = cur.ProgressTrack, CloseButtonForeground = cur.CloseButtonForeground,
-            CloseButtonHoverBackground = cur.CloseButtonHoverBackground,
-            CloseButtonPressedBackground = cur.CloseButtonPressedBackground,
-            CloseButtonHoverForeground = cur.CloseButtonHoverForeground, CardBorder = cur.CardBorder,
-        };
-        return ThemeService.Load("Dark");
+        // Clone the current theme (whatever it is: Dark, Light, CustomDark, CustomLight)
+        return ThemeService.Clone(ThemeService.Current);
     }
 
     private void ApplyCustomPart(Action<ThemeDefinition> mutate, bool persist = true)
@@ -1494,17 +1472,36 @@ public partial class MainWindow : Window
         // Clone the current theme as Custom, mutate, apply live, and save.
         var custom = GetOrCreateCustom();
         mutate(custom);
-        custom.Name = "Custom";
+        custom.Name = ResolveCustomName();
         ThemeService.Current = custom;
         ThemeService.Apply(custom);
         if (persist)
         {
             ThemeService.SaveCustom(custom);
             var s = SettingsStore.Load() ?? new AppSettings();
-            s.Theme = "Custom";
+            s.Theme = custom.Name;
             SettingsStore.Save(s);
         }
         RefreshCustomSwatches();
+        // Sync the combo to show the custom variant currently in use
+        ThemeComboBox.SelectedItem = custom.Name switch
+        {
+            "CustomDark" => "Custom Dark",
+            "CustomLight" => "Custom Light",
+            _ => "Custom Dark",
+        };
+    }
+
+    private string ResolveCustomName()
+    {
+        // If a custom variant is already selected in the combo, reuse that name.
+        if (ThemeComboBox?.SelectedItem is string s)
+        {
+            if (s == "Custom Dark") return "CustomDark";
+            if (s == "Custom Light") return "CustomLight";
+        }
+        // Otherwise derive the name from the current theme's base (Dark vs Light).
+        return ThemeService.Current.Name == "Light" ? "CustomLight" : "CustomDark";
     }
 
     private void PickAndApplySwatch(Func<System.Windows.Media.Color> getCurrent, Action<ThemeDefinition, System.Windows.Media.Color> set)
@@ -1516,8 +1513,6 @@ public partial class MainWindow : Window
             var c = dlg.Color;
             var m = System.Windows.Media.Color.FromArgb(c.A, c.R, c.G, c.B);
             ApplyCustomPart(t => set(t, m));
-            // Keep the combo in sync so it shows Custom after a pick.
-            ThemeComboBox.SelectedItem = "Custom";
         }
     }
 
@@ -1529,6 +1524,12 @@ public partial class MainWindow : Window
 
     private void CustomToastSwatch_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
         PickAndApplySwatch(() => ThemeService.Current.CardGradTop, (t, c) => { t.CardGradTop = System.Windows.Media.Color.FromArgb(0xF2, c.R, c.G, c.B); t.CardGradBottom = System.Windows.Media.Color.FromArgb(0xF2, c.R, c.G, c.B); });
+
+    private void CustomModeToggleCheckedSwatch_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+        PickAndApplySwatch(() => ThemeService.Current.ModeToggleCheckedBackground, (t, c) => t.ModeToggleCheckedBackground = c);
+
+    private void CustomModeToggleHoverSwatch_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+        PickAndApplySwatch(() => ThemeService.Current.ModeToggleHoverBackground, (t, c) => t.ModeToggleHoverBackground = c);
 
     private void PreviewToastBtn_Click(object sender, RoutedEventArgs e)
     {

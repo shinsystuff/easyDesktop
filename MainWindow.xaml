@@ -139,6 +139,14 @@
         </Setter.Value>
       </Setter>
     </Style>
+
+    <Style TargetType="ComboBox" x:Key="AppComboBoxStyle">
+      <Setter Property="Background" Value="{DynamicResource PanelBackground}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}"/>
+      <Setter Property="Padding" Value="4,2"/>
+      <Setter Property="Margin" Value="2"/>
+    </Style>
   </Window.Resources>
   <Grid Margin="16">
     <Grid.RowDefinitions>
@@ -175,7 +183,7 @@
             BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1"
             Visibility="Collapsed" Margin="0,0,0,4">
       <StackPanel Orientation="Horizontal">
-        <TextBlock x:Name="UpdatePopupText" Text="Update available: v…" Foreground="{DynamicResource TextPrimary}" FontSize="12" VerticalAlignment="Center"/>
+        <TextBlock x:Name="UpdatePopupText" Text="" Foreground="{DynamicResource TextPrimary}" FontSize="12" VerticalAlignment="Center"/>
         <Button x:Name="UpdateNowBtn" Content="Update" Click="UpdateNowBtn_Click" MinWidth="70" Margin="8,0,0,0"/>
         <Button x:Name="UpdateLaterBtn" Content="Later" Click="UpdateLaterBtn_Click" MinWidth="50" Margin="8,0,0,0"/>
       </StackPanel>
@@ -264,7 +272,7 @@
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
           <TextBlock Text="Theme:" VerticalAlignment="Center" Margin="12,0,6,0"/>
-          <ComboBox x:Name="ThemeComboBox" Width="120" SelectionChanged="ThemeComboBox_SelectionChanged" VerticalAlignment="Center"/>
+          <ComboBox x:Name="ThemeComboBox" Width="120" SelectionChanged="ThemeComboBox_SelectionChanged" VerticalAlignment="Center" Style="{StaticResource AppComboBoxStyle}"/>
           <TextBlock Text="(saved + applied immediately)" Foreground="{DynamicResource HintText}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
@@ -275,9 +283,13 @@
           <TextBlock x:Name="CustomPanelHex" Text="#1E2027" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
           <Border x:Name="CustomToastSwatch" Width="28" Height="22" CornerRadius="6" Background="{DynamicResource CardGradTopBrush}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,6,0" Cursor="Hand" ToolTip="Toast background" MouseLeftButtonUp="CustomToastSwatch_MouseLeftButtonUp"/>
           <TextBlock x:Name="CustomToastHex" Text="#272931" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
+          <Border x:Name="CustomModeToggleCheckedSwatch" Width="28" Height="22" CornerRadius="6" Background="{DynamicResource ModeToggleCheckedBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,6,0" Cursor="Hand" ToolTip="Mode toggle checked background" MouseLeftButtonUp="CustomModeToggleCheckedSwatch_MouseLeftButtonUp"/>
+          <TextBlock x:Name="CustomModeToggleCheckedHex" Text="#2A2D36" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
+          <Border x:Name="CustomModeToggleHoverSwatch" Width="28" Height="22" CornerRadius="6" Background="{DynamicResource ModeToggleHoverBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,6,0" Cursor="Hand" ToolTip="Mode toggle hover background" MouseLeftButtonUp="CustomModeToggleHoverSwatch_MouseLeftButtonUp"/>
+          <TextBlock x:Name="CustomModeToggleHoverHex" Text="#3A3E4A" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
           <Button x:Name="PreviewToastBtn" Content="Preview Toast" Click="PreviewToastBtn_Click" MinWidth="100" ToolTip="Show a sample toast using your theme - always shows even if toasts are hidden"/>
         </StackPanel>
-        <TextBlock Text="Click a swatch to pick its colour. Colours save to theme.json and apply live. Accent = highlights/caret, Panel = cards, Toast = toast background." Foreground="{DynamicResource HintText}" FontSize="10" Margin="12,2,0,0" TextWrapping="Wrap"/>
+        <TextBlock Text="Click a swatch to pick its colour. Colours save to theme.json and apply live. Accent = highlights/caret, Panel = cards, Toast = toast background, ModeToggle = study/gaming toggle." Foreground="{DynamicResource HintText}" FontSize="10" Margin="12,2,0,0" TextWrapping="Wrap"/>
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
           <Button x:Name="CheckUpdateBtn" Content="Check for Updates" Click="CheckUpdateBtn_Click" MinWidth="120"/>
           <TextBlock x:Name="UpdateStatusText" Text="" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
