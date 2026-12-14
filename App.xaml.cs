@@ -34,14 +34,10 @@ public partial class App : Application
         ThemeService.Current = ThemeService.Load(themeName);
         ThemeService.Apply(ThemeService.Current);
 
-        // Animated intro -> then fade into the main app.
-        var intro = new IntroWindow();
-        intro.Closed += (_, _) =>
-        {
-            var main = new MainWindow();
-            main.Show();
-        };
-        intro.Show();
+        // Open the main window immediately; it shows the GIF loading overlay
+        // and fades it into the contents once loaded.
+        var main = new MainWindow();
+        main.Show();
     }
 
     private static void ActivateExistingInstance()

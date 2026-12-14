@@ -419,5 +419,14 @@
 
     <TextBlock Grid.Row="4" Foreground="{DynamicResource HintText}" FontSize="11"
                Text="Gaming: bound key cycles desktops instantly; Desktop 1 and your gaming desktop are renamed to a blank name so the switch popup shows nothing. Study: switching locked, forced back to Desktop 1 if you try, other desktops deleted, blocked apps warned about / closed on open. Shortcuts and settings save automatically." TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+    <!-- Loading overlay: GIF plays while the window content loads, then fades into the app. -->
+    <Grid x:Name="LoadingOverlay" Grid.RowSpan="5" Panel.ZIndex="100">
+      <Rectangle Fill="{DynamicResource WallTopBrush}" Opacity="0.92"/>
+      <Image x:Name="LoadingGif" Stretch="UniformToFill"
+             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <TextBlock Text="Loading…" FontSize="13" Foreground="{DynamicResource TextPrimary}"
+                 HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,40"/>
+    </Grid>
   </Grid>
 </Window>

@@ -285,6 +285,8 @@ public static class ThemeService
         var r = Application.Current.Resources;
         r["WallTop"] = def.WallTop;
         r["WallBottom"] = def.WallBottom;
+        r["WallTopBrush"] = new SolidColorBrush(def.WallTop);
+        r["WallBottomBrush"] = new SolidColorBrush(def.WallBottom);
         r["CardGradTop"] = def.CardGradTop;
         r["CardGradBottom"] = def.CardGradBottom;
         r["CardGradTopBrush"] = new SolidColorBrush(def.CardGradTop);

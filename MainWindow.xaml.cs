@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -10,6 +11,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace easyDesktop;
@@ -353,6 +356,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Loaded += MainWindow_Loaded;
         _hotkey = new GlobalHotkey(_bindings);
         _hotkey.OnToggleStudy = ToggleStudyMode;
         BindingsList.ItemsSource = _bindings;
@@ -445,6 +449,65 @@ public partial class MainWindow : Window
                 }
             });
         });
+    }
+
+    // Window opens instantly; the GIF loading overlay plays while the app
+    // initializes, then fades into the actual contents.
+    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        var gif = new[]
+        {
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "animatedintro.gif"),
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "animatedintro.gif"),
+            @"E:\!easyDesktop\animatedintro.gif",
+        }.FirstOrDefault(File.Exists);
+
+        if (gif == null)
+        {
+            LoadingOverlay.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        try { LoadingGif.Source = new BitmapImage(new Uri(gif, UriKind.Absolute)); }
+        catch
+        {
+            LoadingOverlay.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        // GIF has no "ended" event; auto-finish after frame-derived duration.
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(GetGifDurationMs(gif)) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            FadeOutLoading();
+        };
+        timer.Start();
+    }
+
+    private void FadeOutLoading()
+    {
+        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(400))
+        {
+            FillBehavior = FillBehavior.Stop
+        };
+        fade.Completed += (_, _) => LoadingOverlay.Visibility = Visibility.Collapsed;
+        LoadingOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
+
+    private static int GetGifDurationMs(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var decoder = BitmapDecoder.Create(stream,
+                BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            int frameCount = decoder.Frames.Count;
+            if (frameCount > 0 && frameCount < 600)
+                return Math.Clamp(frameCount * 100, 500, 10000);
+        }
+        catch { }
+        return 5000;
     }
 
     private void SetStatus(string msg) => StatusText.Text = msg;
