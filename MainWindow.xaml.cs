@@ -453,8 +453,16 @@ public partial class MainWindow : Window
 
     // Window opens instantly; the GIF loading overlay plays while the app
     // initializes, then fades into the actual contents.
+    private DispatcherTimer? _gifAnimationTimer;
+    private int _gifFrameIndex;
+    private readonly List<(BitmapSource Frame, int DelayMs)> _gifFrames = new();
+
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        // Fill the screen so the loading GIF (and the app thereafter) always
+        // fits the window edge-to-edge.
+        WindowState = WindowState.Maximized;
+
         var gif = new[]
         {
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "animatedintro.gif"),
@@ -468,31 +476,75 @@ public partial class MainWindow : Window
             return;
         }
 
-        try { LoadingGif.Source = new BitmapImage(new Uri(gif, UriKind.Absolute)); }
+        try
+        {
+            LoadGifFrames(gif);
+        }
         catch
         {
             LoadingOverlay.Visibility = Visibility.Collapsed;
             return;
         }
 
-        // GIF has no "ended" event; auto-finish after frame-derived duration.
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(GetGifDurationMs(gif)) };
-        timer.Tick += (_, _) =>
+        if (_gifFrames.Count == 0)
         {
-            timer.Stop();
+            LoadingOverlay.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        // Show first frame immediately, then cycle through frames at their
+        // encoded delays so the GIF actually animates (WPF Image alone won't).
+        _gifFrameIndex = 0;
+        LoadingGif.Source = _gifFrames[0].Frame;
+        _gifAnimationTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(_gifFrames[0].DelayMs)
+        };
+        _gifAnimationTimer.Tick += (_, _) =>
+        {
+            _gifFrameIndex = (_gifFrameIndex + 1) % _gifFrames.Count;
+            LoadingGif.Source = _gifFrames[_gifFrameIndex].Frame;
+            _gifAnimationTimer!.Interval = TimeSpan.FromMilliseconds(_gifFrames[_gifFrameIndex].DelayMs);
+        };
+        _gifAnimationTimer.Start();
+
+        // Auto-finish after one full loop (or a sane cap) then fade into app.
+        var totalMs = _gifFrames.Sum(f => f.DelayMs);
+        var finishMs = Math.Clamp(totalMs, 800, 12000);
+        var finishTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(finishMs) };
+        finishTimer.Tick += (_, _) =>
+        {
+            finishTimer.Stop();
+            _gifAnimationTimer?.Stop();
             FadeOutLoading();
         };
-        timer.Start();
+        finishTimer.Start();
     }
 
     private void FadeOutLoading()
     {
+        _gifAnimationTimer?.Stop();
+        _gifFrames.Clear();
+
         var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(400))
         {
             FillBehavior = FillBehavior.Stop
         };
         fade.Completed += (_, _) => LoadingOverlay.Visibility = Visibility.Collapsed;
         LoadingOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
+
+    private void LoadGifFrames(string path)
+    {
+        _gifFrames.Clear();
+        using var stream = File.OpenRead(path);
+        var decoder = BitmapDecoder.Create(stream,
+            BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        foreach (BitmapFrame frame in decoder.Frames)
+        {
+            int delayMs = 100; // typical GIF frame delay
+            _gifFrames.Add((frame, delayMs));
+        }
     }
 
     private static int GetGifDurationMs(string path)
