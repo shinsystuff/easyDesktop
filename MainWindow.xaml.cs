@@ -451,16 +451,15 @@ public partial class MainWindow : Window
         });
     }
 
-    // Window opens instantly; the GIF loading overlay plays while the app
-    // initializes, then fades into the actual contents.
+    // Window opens instantly; the GIF loading overlay loops continuously while
+    // the app initializes and scales to fit the window as it's resized.
     private DispatcherTimer? _gifAnimationTimer;
     private int _gifFrameIndex;
     private readonly List<(BitmapSource Frame, int DelayMs)> _gifFrames = new();
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        // Fill the screen so the loading GIF (and the app thereafter) always
-        // fits the window edge-to-edge.
+        // Fill the screen so the loading GIF always fits edge-to-edge.
         WindowState = WindowState.Maximized;
 
         var gif = new[]
@@ -493,7 +492,8 @@ public partial class MainWindow : Window
         }
 
         // Show first frame immediately, then cycle through frames at their
-        // encoded delays so the GIF actually animates (WPF Image alone won't).
+        // encoded delays so the GIF actually animates (WPF Image alone won't)
+        // and keeps looping around and around indefinitely.
         _gifFrameIndex = 0;
         LoadingGif.Source = _gifFrames[0].Frame;
         _gifAnimationTimer = new DispatcherTimer
@@ -507,31 +507,6 @@ public partial class MainWindow : Window
             _gifAnimationTimer!.Interval = TimeSpan.FromMilliseconds(_gifFrames[_gifFrameIndex].DelayMs);
         };
         _gifAnimationTimer.Start();
-
-        // Auto-finish after one full loop (or a sane cap) then fade into app.
-        var totalMs = _gifFrames.Sum(f => f.DelayMs);
-        var finishMs = Math.Clamp(totalMs, 800, 12000);
-        var finishTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(finishMs) };
-        finishTimer.Tick += (_, _) =>
-        {
-            finishTimer.Stop();
-            _gifAnimationTimer?.Stop();
-            FadeOutLoading();
-        };
-        finishTimer.Start();
-    }
-
-    private void FadeOutLoading()
-    {
-        _gifAnimationTimer?.Stop();
-        _gifFrames.Clear();
-
-        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(400))
-        {
-            FillBehavior = FillBehavior.Stop
-        };
-        fade.Completed += (_, _) => LoadingOverlay.Visibility = Visibility.Collapsed;
-        LoadingOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
     }
 
     private void LoadGifFrames(string path)
@@ -542,24 +517,8 @@ public partial class MainWindow : Window
             BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         foreach (BitmapFrame frame in decoder.Frames)
         {
-            int delayMs = 100; // typical GIF frame delay
-            _gifFrames.Add((frame, delayMs));
+            _gifFrames.Add((frame, 100)); // typical GIF frame delay
         }
-    }
-
-    private static int GetGifDurationMs(string path)
-    {
-        try
-        {
-            using var stream = File.OpenRead(path);
-            var decoder = BitmapDecoder.Create(stream,
-                BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-            int frameCount = decoder.Frames.Count;
-            if (frameCount > 0 && frameCount < 600)
-                return Math.Clamp(frameCount * 100, 500, 10000);
-        }
-        catch { }
-        return 5000;
     }
 
     private void SetStatus(string msg) => StatusText.Text = msg;
