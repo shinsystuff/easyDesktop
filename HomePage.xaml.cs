@@ -30,9 +30,9 @@ public sealed partial class HomePage : Page
 
     private void Mode_Checked(object sender, RoutedEventArgs e)
     {
-        // During InitializeComponent (radios with IsChecked="True") the window
-        // may not be shown yet, so Main can be null here. Just ignore.
-        if (Main is null) return;
+        // During InitializeComponent (GamingModeRadio has IsChecked="True") the
+        // window may not be shown yet and StudyModeRadio may not be instantiated.
+        if (Main is null || StudyModeRadio is null || GamingModeRadio is null) return;
         if (Main.Hotkey == null || Main.IsApplyingSettings) return;
         if (StudyModeRadio.IsChecked == true) Main.EnterStudyMode();
         else if (GamingModeRadio.IsChecked == true) Main.EnterGamingMode();
