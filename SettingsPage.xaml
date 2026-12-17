@@ -1,0 +1,66 @@
+<Page x:Class="easyDesktop.SettingsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      mc:Ignorable="d"
+      d:DesignHeight="450" d:DesignWidth="640"
+      Foreground="{DynamicResource TextPrimary}" FontFamily="Segoe UI" FontSize="12.5">
+  <Grid Margin="16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <StackPanel Grid.Row="0" Orientation="Vertical">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <Button x:Name="ThemesBtn" Content="🎨 Theme colours" Click="ThemesBtn_Click" MinWidth="110"
+                ToolTip="Edit every named theme colour (background, text, buttons, etc.)"/>
+      </StackPanel>
+      <TextBlock Text="" Margin="0,0,0,12"/>
+
+      <TextBlock Text="Blocked-app warnings" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
+      <TextBlock Text="In Gaming, blocked apps are only flagged. In Study mode opening one warns you and (if enabled below) closes it — including browser windows showing a blocked site." Foreground="{DynamicResource TextSecondaryStrong}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+
+      <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+        <CheckBox x:Name="WarnOnSwitchBox" Content="Warn before switching if detected" IsChecked="True" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+        <CheckBox x:Name="SoundOnNotifyBox" Content="Play sound with notification" IsChecked="True" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+        <Button x:Name="ScanNowBtn" Content="Scan now" Click="ScanNowBtn_Click" MinWidth="90"/>
+        <TextBlock x:Name="ScanResultText" Text="" Foreground="{DynamicResource ErrorText}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+        <CheckBox x:Name="AutoCloseStudyBox" Content="Study mode: auto-close sensitive apps when opened" IsChecked="True" Checked="SettingsChanged" Unchecked="SettingsChanged"
+                  ToolTip="On = in Study mode a watched app gets a warning toast, then is closed gracefully (killed only if it refuses). Off = warn only, never close."/>
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+        <CheckBox x:Name="ShowToastsBox" Content="Show toasts (notifications)" IsChecked="True" Checked="ShowToastsBox_Changed" Unchecked="ShowToastsBox_Changed"
+                  ToolTip="Off = no popups/toasts at all, including Study-mode warnings."/>
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+        <TextBlock Text="Max desktops:" VerticalAlignment="Center" Margin="12,0,6,0"/>
+        <TextBox x:Name="MaxDesktopsBox" Text="2" Width="50" TextChanged="MaxDesktopsBox_TextChanged"/>
+        <TextBlock Text="(wrap around)" Foreground="{DynamicResource HintText}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+        <Button x:Name="CheckUpdateBtn" Content="Check for Updates" Click="CheckUpdateBtn_Click" MinWidth="120"/>
+        <TextBlock x:Name="UpdateStatusText" Text="" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+      </StackPanel>
+
+      <Border x:Name="UpdatePopupPanel" HorizontalAlignment="Right" VerticalAlignment="Top"
+              CornerRadius="12" Padding="12,10" Background="{DynamicResource PanelBackground}"
+              BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1"
+              Visibility="Collapsed" Margin="0,0,0,4">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="UpdatePopupText" Text="" Foreground="{DynamicResource TextPrimary}" FontSize="12" VerticalAlignment="Center"/>
+          <Button x:Name="UpdateNowBtn" Content="Update" Click="UpdateNowBtn_Click" MinWidth="70" Margin="8,0,0,0"/>
+          <Button x:Name="UpdateLaterBtn" Content="Later" Click="UpdateLaterBtn_Click" MinWidth="50" Margin="8,0,0,0"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Grid>
+</Page>
