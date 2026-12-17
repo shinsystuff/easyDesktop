@@ -257,16 +257,17 @@ public sealed class GlobalHotkey : IDisposable
 
     private void SwitchDesktops(int from, int to)
     {
-        if (from == to) return;
-        if (to > from)
+        if (from == to || !VirtualDesktops.IsAvailable) return;
+        try
         {
-            for (int i = 0; i < (to - from); i++)
-                SendArrow(NativeMethods.VK_RIGHT);
+            var all = VirtualDesktops.GetAll();
+            var idx = to - 1;
+            if (idx >= 0 && idx < all.Count)
+                VirtualDesktops.SwitchTo(all[idx]);
         }
-        else
+        catch (Exception ex)
         {
-            for (int i = 0; i < (from - to); i++)
-                SendArrow(NativeMethods.VK_LEFT);
+            try { System.IO.File.AppendAllText("C:\\tmp\\vds.log", "SWITCH COM EX: " + ex + "\n"); } catch { }
         }
     }
 
