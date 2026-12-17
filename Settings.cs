@@ -28,6 +28,7 @@ public sealed class BindingSettings
         public bool ShowToasts { get; set; } = true;
         public bool SettingsOpen { get; set; }
         public string Theme { get; set; } = "Dark";
+        public bool ThemesOpen { get; set; }
     }
 
 public static class SettingsStore

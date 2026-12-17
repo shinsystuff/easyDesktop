@@ -366,6 +366,7 @@
 
     <StackPanel Grid.Row="2" Margin="0,8,0,0">
       <Button x:Name="SettingsToggleBtn" Content="⚙ Settings ▸" Click="SettingsToggleBtn_Click" HorizontalAlignment="Left" Margin="0,0,0,6" ToolTip="Show/hide warning settings"/>
+      <Button x:Name="ThemesToggleBtn" Content="🎨 Themes ▸" Click="ThemesToggleBtn_Click" HorizontalAlignment="Left" Margin="0,0,0,6" ToolTip="Show/hide theme colours (every named colour, including background and normal text)"/>
       <Border x:Name="SettingsPanel" BorderBrush="{DynamicResource SettingsPanelBorder}" BorderThickness="1" CornerRadius="12" Padding="14" Background="{DynamicResource SettingsPanelBackground}" Visibility="Collapsed">
       <StackPanel>
         <TextBlock Text="Blocked-app warnings" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
@@ -409,6 +410,32 @@
           <TextBlock x:Name="UpdateStatusText" Text="" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
         </StackPanel>
       </StackPanel>
+      </Border>
+      <Border x:Name="ThemesPanel" BorderBrush="{DynamicResource SettingsPanelBorder}" BorderThickness="1" CornerRadius="12" Padding="14" Background="{DynamicResource SettingsPanelBackground}" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Theme colours" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
+          <TextBlock Text="WallTop/WallBottom = background; TextPrimary = normal text. Click any swatch or its Pick button to open the colour picker. Colours save to theme.json and apply live." Foreground="{DynamicResource TextSecondaryStrong}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <ItemsControl x:Name="ColourList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border BorderBrush="{DynamicResource BindingBorder}" BorderThickness="1" CornerRadius="8" Margin="0,4,0,0" Padding="10" Background="{DynamicResource BindingBackground}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto"/>
+                      <ColumnDefinition Width="Auto"/>
+                      <ColumnDefinition Width="Auto"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center" Margin="0,0,12,0" Width="210" Foreground="{DynamicResource TextSecondaryStrong}"/>
+                    <Border Grid.Column="1" Width="28" Height="22" CornerRadius="6" Background="{Binding Brush}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,12,0" Cursor="Hand" ToolTip="{Binding Name}" MouseLeftButtonUp="ColourSwatch_MouseLeftButtonUp" Tag="{Binding}"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Hex}" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource HintText}" Margin="0,0,12,0"/>
+                    <Button Grid.Column="3" Content="Pick" Click="PickColour_Click" MinWidth="55" Margin="0,0,0,0" Tag="{Binding}"/>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
       </Border>
     </StackPanel>
 

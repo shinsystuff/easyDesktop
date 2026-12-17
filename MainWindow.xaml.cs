@@ -350,6 +350,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, DateTime> _studyToastAt = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _studyTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly DispatcherTimer _studyDesktopTimer = new() { Interval = TimeSpan.FromMilliseconds(750) };
+    private bool _themesOpen;
 
     public bool IsStudyMode => StudyModeRadio.IsChecked == true;
 
@@ -778,6 +779,10 @@ public partial class MainWindow : Window
             _settingsOpen = s.SettingsOpen;
             SettingsPanel.Visibility = _settingsOpen ? Visibility.Visible : Visibility.Collapsed;
             SettingsToggleBtn.Content = _settingsOpen ? "⚙ Settings ▾" : "⚙ Settings ▸";
+            _themesOpen = s.ThemesOpen;
+            ThemesPanel.Visibility = _themesOpen ? Visibility.Visible : Visibility.Collapsed;
+            ThemesToggleBtn.Content = _themesOpen ? "🎨 Themes ▾" : "🎨 Themes ▸";
+            if (_themesOpen) PopulateColourList();
             if (s.StudyMode) StudyModeRadio.IsChecked = true;
             else GamingModeRadio.IsChecked = true;
         }
@@ -817,6 +822,7 @@ public partial class MainWindow : Window
                 ShowToasts = ShowToastsBox.IsChecked == true,
                 StudyMode = _isStudyMode,
                 SettingsOpen = _settingsOpen,
+                ThemesOpen = _themesOpen,
             };
             SettingsStore.Save(s);
         }
@@ -849,6 +855,14 @@ public partial class MainWindow : Window
         SettingsPanel.Visibility = _settingsOpen ? Visibility.Visible : Visibility.Collapsed;
         SettingsToggleBtn.Content = _settingsOpen ? "⚙ Settings ▾" : "⚙ Settings ▸";
         SaveSettings();
+    }
+
+    private void ThemesToggleBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _themesOpen = !_themesOpen;
+        ThemesPanel.Visibility = _themesOpen ? Visibility.Visible : Visibility.Collapsed;
+        ThemesToggleBtn.Content = _themesOpen ? "🎨 Themes ▾" : "🎨 Themes ▸";
+        if (_themesOpen) PopulateColourList();
     }
 
     private void Binding_PropertyChanged(object? sender, PropertyChangedEventArgs e) => SaveSettings();
@@ -1635,10 +1649,64 @@ public partial class MainWindow : Window
     private void PreviewToastBtn_Click(object sender, RoutedEventArgs e)
     {
         // forceShow:true bypasses the "Show toasts" setting so the preview
-        // always appears, even when toasts are hidden app-wide.
+        // always appears, even when toasts are hidden in Settings.
         ShowToast(ToastKind.Info, "Toast preview",
             "This is what your toasts look like with the current theme. This preview always shows, even when toasts are hidden in Settings.",
             hint: "Hover pauses  ·  click × to dismiss (preview bypasses Show toasts)",
             forceShow: true);
+    }
+
+    // Colour item for the Themes panel listing (reflection over ThemeDefinition).
+    private sealed class ColourItem
+    {
+        public string Name { get; set; } = "";
+        public string Hex { get; set; } = "";
+        public System.Windows.Media.Color Color { get; set; } = default;
+        public System.Windows.Media.Brush Brush { get; set; } = null!;
+        public System.Reflection.PropertyInfo Property { get; set; } = null!;
+    }
+
+    private void PopulateColourList()
+    {
+        var items = new List<ColourItem>();
+        foreach (var prop in typeof(ThemeDefinition).GetProperties())
+        {
+            if (prop.PropertyType != typeof(System.Windows.Media.Color)) continue;
+            var cur = (System.Windows.Media.Color)prop.GetValue(ThemeService.Current)!;
+            items.Add(new ColourItem
+            {
+                Name = prop.Name,
+                Hex = $"#{cur.R:X2}{cur.G:X2}{cur.B:X2}",
+                Color = cur,
+                Brush = new System.Windows.Media.SolidColorBrush(cur),
+                Property = prop
+            });
+        }
+        ColourList.ItemsSource = items;
+    }
+
+    private void ColourSwatch_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is Border b && b.Tag is ColourItem ci)
+            PickAndApplyColour(ci);
+    }
+
+    private void PickColour_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is ColourItem ci)
+            PickAndApplyColour(ci);
+    }
+
+    private void PickAndApplyColour(ColourItem ci)
+    {
+        var cur = ci.Color;
+        using var dlg = new System.Windows.Forms.ColorDialog { Color = System.Drawing.Color.FromArgb(cur.A, cur.R, cur.G, cur.B), FullOpen = true };
+        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            var c = dlg.Color;
+            var m = System.Windows.Media.Color.FromArgb(c.A, c.R, c.G, c.B);
+            ApplyCustomPart(t => ci.Property.SetValue(t, m));
+            PopulateColourList();
+        }
     }
 }
