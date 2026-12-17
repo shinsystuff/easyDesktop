@@ -13,7 +13,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
@@ -352,9 +351,6 @@ public sealed partial class MainWindow : Window
     public bool AutoCloseStudy { get; set; } = true;
     public bool ShowToasts { get; set; } = true;
 
-    private DispatcherTimer? _gifAnimationTimer;
-    private int _gifFrameIndex;
-    private readonly List<(BitmapSource Frame, int DelayMs)> _gifFrames = new();
     private readonly List<ToastWindow> _toasts = new();
 
     public MainWindow()
@@ -1098,80 +1094,7 @@ public sealed partial class MainWindow : Window
     {
         WindowState = WindowState.Maximized;
         MainFrame.Navigate(new HomePage());
-
-        var gif = new[]
-        {
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "animatedintro.gif"),
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "animatedintro.gif"),
-            @"E:\!easyDesktop\animatedintro.gif",
-        }.FirstOrDefault(File.Exists);
-
-        if (gif == null)
-        {
-            LoadingOverlay.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        try
-        {
-            LoadGifFrames(gif);
-        }
-        catch
-        {
-            LoadingOverlay.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        if (_gifFrames.Count == 0)
-        {
-            LoadingOverlay.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        _gifFrameIndex = 0;
-        LoadingGif.Source = _gifFrames[0].Frame;
-        _gifAnimationTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(_gifFrames[0].DelayMs)
-        };
-        _gifAnimationTimer.Tick += (_, _) =>
-        {
-            _gifFrameIndex = (_gifFrameIndex + 1) % _gifFrames.Count;
-            LoadingGif.Source = _gifFrames[_gifFrameIndex].Frame;
-            _gifAnimationTimer!.Interval = TimeSpan.FromMilliseconds(_gifFrames[_gifFrameIndex].DelayMs);
-        };
-        _gifAnimationTimer.Start();
-
-        var loopMs = _gifFrames.Sum(f => f.DelayMs);
-        var finishMs = Math.Clamp(loopMs, 1000, 8000);
-        var finishTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(finishMs) };
-        finishTimer.Tick += (_, _) =>
-        {
-            finishTimer.Stop();
-            _gifAnimationTimer?.Stop();
-            FadeOutLoading();
-        };
-        finishTimer.Start();
-    }
-
-    private void FadeOutLoading()
-    {
-        _gifAnimationTimer?.Stop();
-        _gifFrames.Clear();
-        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(400)) { FillBehavior = FillBehavior.Stop };
-        fade.Completed += (_, _) => LoadingOverlay.Visibility = Visibility.Collapsed;
-        LoadingOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
-    }
-
-    private void LoadGifFrames(string path)
-    {
-        _gifFrames.Clear();
-        using var stream = File.OpenRead(path);
-        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-        foreach (BitmapFrame frame in decoder.Frames)
-        {
-            _gifFrames.Add((frame, 30));
-        }
+        LoadingOverlay.Visibility = Visibility.Collapsed;
     }
 
     // ---- Navigation ----
