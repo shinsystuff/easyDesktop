@@ -258,17 +258,11 @@ public sealed class GlobalHotkey : IDisposable
 
     private void SwitchDesktops(int from, int to)
     {
-        if (from == to) return;
-        if (to > from)
-        {
-            for (int i = 0; i < (to - from); i++)
-                SendArrow(NativeMethods.VK_RIGHT);
-        }
-        else
-        {
-            for (int i = 0; i < (from - to); i++)
-                SendArrow(NativeMethods.VK_LEFT);
-        }
+        if (!VirtualDesktops.IsAvailable) return;
+        var all = VirtualDesktops.GetAll();
+        if (all.Count == 0) return;
+        int idx = Math.Clamp(to - 1, 0, all.Count - 1);
+        VirtualDesktops.SwitchTo(all[idx]);
     }
 
     private void SendArrow(byte arrowVk)
