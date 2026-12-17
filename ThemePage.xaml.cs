@@ -61,6 +61,14 @@ public sealed partial class ThemePage : Page
         }
     }
 
+    private void BackBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (MainWindow.Current.MainFrame.CanGoBack)
+            MainWindow.Current.MainFrame.GoBack();
+        else
+            MainWindow.Current.MainFrame.Navigate(new SettingsPage());
+    }
+
     private void ThemeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ThemeComboBox?.SelectedItem is string selected && ThemeService.Current.Name != selected)

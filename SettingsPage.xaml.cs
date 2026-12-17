@@ -169,4 +169,12 @@ public sealed partial class SettingsPage : Page
         MainWindow.Current.PageTitle.Text = "Themes";
         MainWindow.Current.BackBtn.Visibility = Visibility.Visible;
     }
+
+    private void BackBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (MainWindow.Current.MainFrame.CanGoBack)
+            MainWindow.Current.MainFrame.GoBack();
+        else
+            MainWindow.Current.MainFrame.Navigate(new HomePage());
+    }
 }

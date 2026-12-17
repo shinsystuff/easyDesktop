@@ -14,7 +14,9 @@
 
     <StackPanel Grid.Row="0" Orientation="Vertical">
       <StackPanel Orientation="Horizontal">
-        <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <Button x:Name="BackBtn" Content="← Back" Click="BackBtn_Click" MinWidth="70"
+                ToolTip="Go back to the previous page"/>
+        <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="12,0,12,0"/>
         <Button x:Name="ThemesBtn" Content="🎨 Theme colours" Click="ThemesBtn_Click" MinWidth="110"
                 ToolTip="Edit every named theme colour (background, text, buttons, etc.)"/>
       </StackPanel>
